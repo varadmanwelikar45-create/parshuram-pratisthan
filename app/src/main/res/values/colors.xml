@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="warm_cream">#FFFFF8EE</color>
+    <color name="deep_saffron">#FFE65100</color>
+    <color name="rich_maroon">#FF4E1A00</color>
+    <color name="soft_gold">#FFE8C391</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

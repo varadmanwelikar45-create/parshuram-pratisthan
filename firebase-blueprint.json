@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "MemberRegistration": {
+      "title": "MemberRegistration",
+      "description": "Pratishthan initiative registration and devotee profile stored per authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID owning this registration."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Devotee full name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Devotee contact email address."
+        },
+        "mobileNumber": {
+          "type": "string",
+          "description": "10-digit Indian mobile number."
+        },
+        "sevaInterest": {
+          "type": "string",
+          "description": "Optional preferred seva / initiative area."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on create/update."
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "email",
+        "mobileNumber",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VisitedStop": {
+      "title": "VisitedStop",
+      "description": "Devotee's personal Bhargav Darshan Parikrama stop progress and sankalp note.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID owning this stop record."
+        },
+        "stopNumber": {
+          "type": "integer",
+          "description": "Parikrama stop number from 1 to 17."
+        },
+        "stopName": {
+          "type": "string",
+          "description": "Marathi name of the Parikrama stop."
+        },
+        "visited": {
+          "type": "boolean",
+          "description": "Whether darshan at this stop has been completed."
+        },
+        "personalNote": {
+          "type": "string",
+          "description": "Optional personal devotion or darshan note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on create/update."
+        }
+      },
+      "required": [
+        "userId",
+        "stopNumber",
+        "stopName",
+        "visited",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/MemberRegistration"
+      },
+      "description": "Stores each authenticated devotee's registration details for Shree Parshuram Pratishthan."
+    },
+    "/users/{userId}/visited_stops/{stopId}": {
+      "schema": {
+        "$ref": "#/entities/VisitedStop"
+      },
+      "description": "Stores each authenticated devotee's personal Parikrama darshan progress and notes."
+    }
+  }
+}

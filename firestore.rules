@@ -1,0 +1,107 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything unless explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidMemberRegistration(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.fullName is string &&
+             data.fullName.size() >= 2 &&
+             data.fullName.size() <= 100 &&
+             data.email is string &&
+             data.email.size() >= 3 &&
+             data.email.size() <= 150 &&
+             data.mobileNumber is string &&
+             data.mobileNumber.matches('^[0-9]{10}$') &&
+             (!('sevaInterest' in data) || (data.sevaInterest is string && data.sevaInterest.size() <= 60)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidVisitedStop(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.stopNumber is int &&
+             data.stopNumber >= 1 &&
+             data.stopNumber <= 17 &&
+             data.stopName is string &&
+             data.stopName.size() >= 2 &&
+             data.stopName.size() <= 120 &&
+             data.visited is bool &&
+             (!('personalNote' in data) || (data.personalNote is string && data.personalNote.size() <= 300)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'email', 'mobileNumber', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'email', 'mobileNumber', 'sevaInterest', 'createdAt', 'updatedAt']) &&
+                       isValidMemberRegistration(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidMemberRegistration(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'mobileNumber', 'sevaInterest', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /visited_stops/{stopId} {
+        allow get: if isOwner(userId) && isValidId(stopId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(stopId) &&
+                         incoming().keys().hasAll(['userId', 'stopNumber', 'stopName', 'visited', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'stopNumber', 'stopName', 'visited', 'personalNote', 'createdAt', 'updatedAt']) &&
+                         isValidVisitedStop(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(stopId) &&
+                         isValidVisitedStop(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().stopNumber == existing().stopNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['stopName', 'visited', 'personalNote', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(stopId);
+      }
+    }
+  }
+}

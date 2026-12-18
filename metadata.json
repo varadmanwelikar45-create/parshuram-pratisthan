@@ -1,0 +1,6 @@
+{
+  "name": "श्री परशुराम प्रतिष्ठान",
+  "description": "श्री परशुराम प्रतिष्ठान, अहिल्यानगर — सेवा, संस्कार, संघटन व भार्गव दर्शन परिक्रमा मार्गदर्शक अ‍ॅप",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
