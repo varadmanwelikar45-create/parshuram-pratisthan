@@ -32,25 +32,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.TempleHindu
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Water
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -94,14 +89,14 @@ fun ParikramaRouteScreen(
   visitedStopsState: UiState<Map<Int, VisitedStopRecord>>,
   stopActionMessage: String?,
   onSelectStop: (ParikramaStop?) -> Unit,
-  onToggleStopVisited: (ParikramaStop, Boolean, String?) -> Unit
+  onToggleStopVisited: (ParikramaStop, Boolean, String?) -> Unit,
+  onOpenAiGuide: () -> Unit,
+  onAskAboutStop: (ParikramaStop) -> Unit,
+  onOpenParikramaRegistration: () -> Unit
 ) {
   val colors = PratishthanThemeTokens.colors
   val scrollState = rememberScrollState()
   val stops = ParikramaData.stops
-
-  val visitedMap = (visitedStopsState as? UiState.Success)?.data ?: emptyMap()
-  val visitedCount = visitedMap.values.count { it.visited }
 
   var mapContainerCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
   val badgeCenters = remember { mutableStateMapOf<Int, Offset>() }
@@ -140,57 +135,141 @@ fun ParikramaRouteScreen(
           .padding(horizontal = 20.dp, vertical = 18.dp)
           .testTag("parikrama_header_card")
       ) {
-        Text(
-          text = ParikramaData.PARIKRAMA_TITLE,
-          style = MaterialTheme.typography.headlineMedium,
-          color = colors.maroonHeading
-        )
-        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+          Text(
+            text = ParikramaData.PARIKRAMA_TITLE,
+            style = MaterialTheme.typography.headlineMedium,
+            color = colors.maroonHeading,
+            modifier = Modifier.weight(1f)
+          )
+          Spacer(modifier = Modifier.width(8.dp))
+          Surface(
+            modifier = Modifier
+              .clip(RoundedCornerShape(50))
+              .clickable(onClick = onOpenAiGuide)
+              .testTag("parikrama_open_ai_guide"),
+            shape = RoundedCornerShape(50),
+            color = colors.whiteCard,
+            border = BorderStroke(1.dp, colors.goldenBorder)
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Icon(
+                imageVector = Icons.Filled.AutoAwesome,
+                contentDescription = "मार्गदर्शक",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp)
+              )
+              Spacer(modifier = Modifier.width(6.dp))
+              Text(
+                text = "मार्गदर्शक",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = colors.maroonHeading
+              )
+            }
+          }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
         Text(
           text = ParikramaData.PARIKRAMA_ROUTE_SUMMARY,
           style = MaterialTheme.typography.titleSmall,
           color = MaterialTheme.colorScheme.primary
         )
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Two Prominent Options for Parikrama Marg
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+          Surface(
+            modifier = Modifier
+              .weight(1f)
+              .height(48.dp)
+              .testTag("parikrama_option_view_route"),
+            shape = RoundedCornerShape(24.dp),
+            color = colors.maroonHeading
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 10.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.Center
+            ) {
+              Icon(
+                imageVector = Icons.Filled.TempleHindu,
+                contentDescription = null,
+                tint = colors.goldenHighlightTint,
+                modifier = Modifier.size(16.dp)
+              )
+              Spacer(modifier = Modifier.width(6.dp))
+              Text(
+                text = "परिक्रमेचा मार्ग पाहा",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                maxLines = 1
+              )
+            }
+          }
+
+          Surface(
+            modifier = Modifier
+              .weight(1f)
+              .height(48.dp)
+              .clip(RoundedCornerShape(24.dp))
+              .clickable(onClick = onOpenParikramaRegistration)
+              .testTag("parikrama_option_register"),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.primary,
+            shadowElevation = 2.dp
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 10.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.Center
+            ) {
+              Icon(
+                imageVector = Icons.Filled.Flag,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(16.dp)
+              )
+              Spacer(modifier = Modifier.width(6.dp))
+              Text(
+                text = "नोंदणी लवकरच",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                maxLines = 1
+              )
+            }
+          }
+        }
+
         Spacer(modifier = Modifier.height(12.dp))
 
         Row(
           modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
+          horizontalArrangement = Arrangement.Start,
           verticalAlignment = Alignment.CenterVertically
         ) {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-              imageVector = Icons.Filled.TouchApp,
-              contentDescription = null,
-              tint = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.size(16.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-              text = "माहितीसाठी टप्प्यावर टॅप करा",
-              style = MaterialTheme.typography.labelMedium,
-              color = colors.warmBrownBody
-            )
-          }
-
+          Icon(
+            imageVector = Icons.Filled.TouchApp,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(16.dp)
+          )
+          Spacer(modifier = Modifier.width(6.dp))
           Text(
-            text = "दर्शन: ${ParikramaData.toDevanagariDigits(visitedCount)} / १७",
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-            color = colors.maroonHeading
+            text = "माहितीसाठी टप्प्यावर टॅप करा",
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.warmBrownBody
           )
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        LinearProgressIndicator(
-          progress = { visitedCount / 17f },
-          modifier = Modifier
-            .fillMaxWidth()
-            .height(6.dp)
-            .clip(RoundedCornerShape(50)),
-          color = MaterialTheme.colorScheme.primary,
-          trackColor = colors.goldenHighlightTint
-        )
       }
 
       Spacer(modifier = Modifier.height(10.dp))
@@ -255,7 +334,6 @@ fun ParikramaRouteScreen(
           stops.forEachIndexed { index, stop ->
             val isLeftAligned = index % 2 == 0
             val isSelected = selectedStop?.number == stop.number
-            val isVisited = visitedMap[stop.number]?.visited == true
 
             AnimatedVisibility(
               visible = listVisible,
@@ -265,7 +343,6 @@ fun ParikramaRouteScreen(
                 stop = stop,
                 isLeftAligned = isLeftAligned,
                 isSelected = isSelected,
-                isVisited = isVisited,
                 onBadgePositioned = { badgeCoords ->
                   val parentCoords = mapContainerCoordinates
                   if (parentCoords != null && parentCoords.isAttached && badgeCoords.isAttached) {
@@ -311,10 +388,9 @@ fun ParikramaRouteScreen(
     }
   }
 
-  // Bottom Sheet for Stop Darshan Details + Cloud Sync Toggle
+  // Bottom Sheet for Stop Details with Previous / Next Stop Navigation
   if (selectedStop != null) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val record = visitedMap[selectedStop.number]
     ModalBottomSheet(
       onDismissRequest = { onSelectStop(null) },
       sheetState = sheetState,
@@ -325,12 +401,6 @@ fun ParikramaRouteScreen(
       StopDetailBottomSheetContent(
         stop = selectedStop,
         totalStops = stops.size,
-        isVisited = record?.visited == true,
-        existingNote = record?.personalNote.orEmpty(),
-        actionMessage = stopActionMessage,
-        onToggleVisited = { visited, note ->
-          onToggleStopVisited(selectedStop, visited, note)
-        },
         onClose = { onSelectStop(null) },
         onPrevious = {
           val prevIndex = selectedStop.number - 2
@@ -339,7 +409,8 @@ fun ParikramaRouteScreen(
         onNext = {
           val nextIndex = selectedStop.number
           if (nextIndex < stops.size) onSelectStop(stops[nextIndex])
-        }
+        },
+        onAskAboutStop = { onAskAboutStop(selectedStop) }
       )
     }
   }
@@ -350,7 +421,6 @@ private fun ZigZagStopRow(
   stop: ParikramaStop,
   isLeftAligned: Boolean,
   isSelected: Boolean,
-  isVisited: Boolean,
   onBadgePositioned: (LayoutCoordinates) -> Unit,
   onClick: () -> Unit
 ) {
@@ -379,7 +449,6 @@ private fun ZigZagStopRow(
         number = stop.number,
         isMilestoneStop = stop.number == 1 || stop.number == 17,
         isLandmark = isLandmark,
-        isVisited = isVisited,
         scale = badgeScale,
         onGloballyPositioned = onBadgePositioned,
         onClick = onClick
@@ -389,7 +458,6 @@ private fun ZigZagStopRow(
         stop = stop,
         icon = stopIcon,
         isSelected = isSelected,
-        isVisited = isVisited,
         alignEnd = false,
         modifier = Modifier.weight(1f),
         onClick = onClick
@@ -401,7 +469,6 @@ private fun ZigZagStopRow(
         stop = stop,
         icon = stopIcon,
         isSelected = isSelected,
-        isVisited = isVisited,
         alignEnd = true,
         modifier = Modifier.weight(1f),
         onClick = onClick
@@ -411,7 +478,6 @@ private fun ZigZagStopRow(
         number = stop.number,
         isMilestoneStop = stop.number == 1 || stop.number == 17,
         isLandmark = isLandmark,
-        isVisited = isVisited,
         scale = badgeScale,
         onGloballyPositioned = onBadgePositioned,
         onClick = onClick
@@ -426,14 +492,12 @@ private fun NumberedNodeBadge(
   number: Int,
   isMilestoneStop: Boolean,
   isLandmark: Boolean,
-  isVisited: Boolean,
   scale: Float,
   onGloballyPositioned: (LayoutCoordinates) -> Unit,
   onClick: () -> Unit
 ) {
   val colors = PratishthanThemeTokens.colors
   val fillBrush = when {
-    isVisited -> Brush.linearGradient(colors = listOf(colors.success, colors.success))
     isMilestoneStop -> Brush.linearGradient(
       colors = listOf(colors.maroonHeading, MaterialTheme.colorScheme.primary)
     )
@@ -478,16 +542,15 @@ private fun StopFloatingPill(
   stop: ParikramaStop,
   icon: ImageVector,
   isSelected: Boolean,
-  isVisited: Boolean,
   alignEnd: Boolean,
   modifier: Modifier = Modifier,
   onClick: () -> Unit
 ) {
   val colors = PratishthanThemeTokens.colors
-  val pillColor = when {
-    isVisited -> colors.successTint
-    stop.number == 1 || stop.number == 17 -> colors.saffronTint
-    else -> colors.whiteCard.copy(alpha = 0.9f)
+  val pillColor = if (stop.number == 1 || stop.number == 17) {
+    colors.saffronTint
+  } else {
+    colors.whiteCard.copy(alpha = 0.9f)
   }
 
   Surface(
@@ -513,9 +576,9 @@ private fun StopFloatingPill(
     ) {
       if (!alignEnd) {
         Icon(
-          imageVector = if (isVisited) Icons.Filled.CheckCircle else icon,
+          imageVector = icon,
           contentDescription = null,
-          tint = if (isVisited) colors.success else MaterialTheme.colorScheme.primary,
+          tint = MaterialTheme.colorScheme.primary,
           modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.width(8.dp))
@@ -531,18 +594,18 @@ private fun StopFloatingPill(
           textAlign = if (alignEnd) TextAlign.End else TextAlign.Start
         )
         Text(
-          text = if (isVisited) "दर्शन पूर्ण • ${stop.category.labelMarathi}" else stop.category.labelMarathi,
+          text = stop.category.labelMarathi,
           style = MaterialTheme.typography.labelSmall,
-          color = if (isVisited) colors.success else MaterialTheme.colorScheme.primary,
+          color = MaterialTheme.colorScheme.primary,
           textAlign = if (alignEnd) TextAlign.End else TextAlign.Start
         )
       }
       if (alignEnd) {
         Spacer(modifier = Modifier.width(8.dp))
         Icon(
-          imageVector = if (isVisited) Icons.Filled.CheckCircle else icon,
+          imageVector = icon,
           contentDescription = null,
-          tint = if (isVisited) colors.success else MaterialTheme.colorScheme.primary,
+          tint = MaterialTheme.colorScheme.primary,
           modifier = Modifier.size(18.dp)
         )
       }
@@ -554,16 +617,12 @@ private fun StopFloatingPill(
 private fun StopDetailBottomSheetContent(
   stop: ParikramaStop,
   totalStops: Int,
-  isVisited: Boolean,
-  existingNote: String,
-  actionMessage: String?,
-  onToggleVisited: (Boolean, String?) -> Unit,
   onClose: () -> Unit,
   onPrevious: () -> Unit,
-  onNext: () -> Unit
+  onNext: () -> Unit,
+  onAskAboutStop: () -> Unit
 ) {
   val colors = PratishthanThemeTokens.colors
-  var noteText by remember(stop.number, existingNote) { mutableStateOf(existingNote) }
 
   Column(
     modifier = Modifier
@@ -641,63 +700,33 @@ private fun StopDetailBottomSheetContent(
 
     Spacer(modifier = Modifier.height(16.dp))
 
-    // Personal Darshan Note & Cloud Toggle
-    OutlinedTextField(
-      value = noteText,
-      onValueChange = { noteText = it.take(300) },
-      label = { Text("वैयक्तिक दर्शन नोंद (ऐच्छिक)") },
-      placeholder = { Text("येथील दर्शनाचा अनुभव किंवा संकल्प लिहा") },
-      maxLines = 2,
-      shape = RoundedCornerShape(16.dp),
-      colors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = MaterialTheme.colorScheme.primary,
-        unfocusedBorderColor = colors.goldenBorder,
-        focusedContainerColor = colors.whiteCard,
-        unfocusedContainerColor = colors.whiteCard
-      ),
-      modifier = Modifier
-        .fillMaxWidth()
-        .testTag("sheet_note_input")
-    )
-
-    Spacer(modifier = Modifier.height(12.dp))
-
-    Button(
-      onClick = { onToggleVisited(!isVisited, noteText) },
+    OutlinedButton(
+      onClick = onAskAboutStop,
       modifier = Modifier
         .fillMaxWidth()
         .height(48.dp)
-        .testTag("sheet_mark_visited_button"),
+        .testTag("sheet_ask_ai_button"),
       shape = RoundedCornerShape(24.dp),
-      colors = ButtonDefaults.buttonColors(
-        containerColor = if (isVisited) colors.success else MaterialTheme.colorScheme.primary,
-        contentColor = Color.White
+      border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)),
+      colors = ButtonDefaults.outlinedButtonColors(
+        containerColor = colors.saffronTint.copy(alpha = 0.4f),
+        contentColor = colors.maroonHeading
       )
     ) {
       Icon(
-        imageVector = if (isVisited) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
+        imageVector = Icons.Filled.AutoAwesome,
         contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
         modifier = Modifier.size(18.dp)
       )
       Spacer(modifier = Modifier.width(8.dp))
       Text(
-        text = if (isVisited) "दर्शन पूर्ण नोंदवले आहे (बदला)" else "दर्शन पूर्ण म्हणून नोंदवा",
+        text = "या टप्प्याविषयी अधिक विचारा",
         style = MaterialTheme.typography.labelLarge
       )
     }
 
-    if (actionMessage != null) {
-      Spacer(modifier = Modifier.height(8.dp))
-      Text(
-        text = actionMessage,
-        style = MaterialTheme.typography.labelMedium,
-        color = colors.success,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth()
-      )
-    }
-
-    Spacer(modifier = Modifier.height(14.dp))
+    Spacer(modifier = Modifier.height(12.dp))
 
     Row(
       modifier = Modifier.fillMaxWidth(),

@@ -1,7 +1,13 @@
 package com.example.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,16 +27,18 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.GroupAdd
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.LocationCity
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.AlertDialog
@@ -42,18 +50,19 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -62,41 +71,49 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.data.FirestoreMemberRegistration
+import com.example.data.CommunityProfileRecord
 import com.example.data.ParikramaData
-import com.example.ui.state.JoinFormState
-import com.example.ui.state.UiState
+import com.example.data.ParshuramSevakRecord
+import com.example.data.SEVAK_CONTRIBUTION_OPTIONS
+import com.example.data.decodeBase64ToImageBitmap
+import com.example.data.extractInitials
+import com.example.ui.state.SevakFormState
 import com.example.ui.theme.PratishthanThemeTokens
-
-private val sevaOptions = listOf(
-  "भार्गव दर्शन परिक्रमा",
-  "जन्मोत्सव नियोजन",
-  "सामाजिक सेवा कार्य",
-  "संस्कार व युवा संघटन"
-)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun JoinUsScreen(
   innerPadding: PaddingValues,
-  formState: JoinFormState,
-  registrationState: UiState<FirestoreMemberRegistration?>,
+  sevakFormState: SevakFormState,
+  mySevakRegistrations: List<ParshuramSevakRecord>,
+  myProfile: CommunityProfileRecord?,
+  isUpdatingPhoto: Boolean,
+  photoErrorMessage: String?,
   onNameChanged: (String) -> Unit,
-  onEmailChanged: (String) -> Unit,
   onMobileChanged: (String) -> Unit,
-  onSevaInterestChanged: (String) -> Unit,
+  onEmailChanged: (String) -> Unit,
+  onAddressChanged: (String) -> Unit,
+  onDistrictChanged: (String) -> Unit,
+  onCityChanged: (String) -> Unit,
+  onToggleContributionArea: (String) -> Unit,
+  onOtherNoteChanged: (String) -> Unit,
   onSubmit: () -> Unit,
-  onDismissSuccessModal: () -> Unit,
-  onStartEdit: (FirestoreMemberRegistration) -> Unit,
-  onCancelEdit: () -> Unit,
-  onResetRegistration: () -> Unit
+  onUploadProfilePhoto: (Uri, () -> Unit) -> Unit,
+  onDismissSuccessAndOpenProfile: () -> Unit
 ) {
   val colors = PratishthanThemeTokens.colors
   val scrollState = rememberScrollState()
   val focusManager = LocalFocusManager.current
 
-  val savedRegistration = (registrationState as? UiState.Success)?.data
-  val showSavedState = savedRegistration != null && !formState.isEditingExisting
+  val photoPickerLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.PickVisualMedia()
+  ) { uri ->
+    if (uri != null) {
+      onUploadProfilePhoto(uri) {
+        onDismissSuccessAndOpenProfile()
+      }
+    }
+  }
 
   Box(
     modifier = Modifier
@@ -113,7 +130,7 @@ fun JoinUsScreen(
         .verticalScroll(scrollState)
         .padding(bottom = 28.dp)
     ) {
-      // Open Devotional Header (No boxy card wrapper)
+      // Open Devotional Header
       Column(
         modifier = Modifier
           .fillMaxWidth()
@@ -130,7 +147,7 @@ fun JoinUsScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
           Box(
             modifier = Modifier
-              .size(44.dp)
+              .size(46.dp)
               .clip(CircleShape)
               .background(MaterialTheme.colorScheme.primary),
             contentAlignment = Alignment.Center
@@ -139,14 +156,18 @@ fun JoinUsScreen(
               imageVector = Icons.Filled.GroupAdd,
               contentDescription = null,
               tint = Color.White,
-              modifier = Modifier.size(22.dp)
+              modifier = Modifier.size(24.dp)
             )
           }
           Spacer(modifier = Modifier.width(12.dp))
           Column(modifier = Modifier.weight(1f)) {
             Text(
-              text = "आमच्या संकल्पनेत सहभागी व्हा",
-              style = MaterialTheme.typography.headlineSmall,
+              text = if (myProfile != null) {
+                "प्रोफाइल माहिती अपडेट करा"
+              } else {
+                "परशुराम प्रतिष्ठानात सहभागी व्हा"
+              },
+              style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
               color = colors.maroonHeading
             )
             Text(
@@ -158,259 +179,355 @@ fun JoinUsScreen(
         }
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-          text = "सेवा, संस्कार आणि संघटन या त्रिसूत्रीवर चालणाऱ्या आमच्या उपक्रमांमध्ये सहभागी होण्यासाठी तुमची माहिती नोंदवा.",
+          text = "एकदाच माहिती भरा — तुमची सहभागी नोंदणी पूर्ण होताच तुमची समुदाय प्रोफाइल आपोआप तयार होईल.",
           style = MaterialTheme.typography.bodyMedium,
           color = colors.warmBrownBody
         )
       }
 
-      when {
-        registrationState is UiState.Loading -> {
-          Box(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(36.dp),
-            contentAlignment = Alignment.Center
-          ) {
-            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-          }
-        }
+      // Separate Parshuram Sevak Registration Form
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 20.dp)
+          .testTag("sevak_form_container"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+      ) {
+        val fieldColors = OutlinedTextFieldDefaults.colors(
+          focusedBorderColor = MaterialTheme.colorScheme.primary,
+          unfocusedBorderColor = colors.goldenBorder,
+          focusedLabelColor = MaterialTheme.colorScheme.primary,
+          unfocusedLabelColor = colors.mutedBrown,
+          cursorColor = MaterialTheme.colorScheme.primary,
+          focusedLeadingIconColor = MaterialTheme.colorScheme.primary,
+          unfocusedLeadingIconColor = colors.mutedBrown,
+          focusedContainerColor = colors.whiteCard,
+          unfocusedContainerColor = colors.whiteCard.copy(alpha = 0.85f)
+        )
 
-        registrationState is UiState.Error -> {
-          Surface(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 20.dp),
+        OutlinedTextField(
+          value = sevakFormState.fullName,
+          onValueChange = onNameChanged,
+          label = { Text("पूर्ण नाव *") },
+          placeholder = { Text("तुमचे पूर्ण नाव टाका") },
+          leadingIcon = { Icon(Icons.Outlined.Person, contentDescription = null) },
+          isError = sevakFormState.fullNameError != null,
+          supportingText = sevakFormState.fullNameError?.let { msg -> { Text(msg) } },
+          singleLine = true,
+          keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Words,
+            imeAction = ImeAction.Next
+          ),
+          shape = RoundedCornerShape(16.dp),
+          colors = fieldColors,
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("sevak_name_input")
+        )
+
+        OutlinedTextField(
+          value = sevakFormState.mobileNumber,
+          onValueChange = onMobileChanged,
+          label = { Text("मोबाईल नंबर *") },
+          placeholder = { Text("१० अंकी मोबाईल नंबर") },
+          leadingIcon = { Icon(Icons.Outlined.Phone, contentDescription = null) },
+          isError = sevakFormState.mobileError != null,
+          supportingText = sevakFormState.mobileError?.let { msg -> { Text(msg) } },
+          singleLine = true,
+          keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Number,
+            imeAction = ImeAction.Next
+          ),
+          shape = RoundedCornerShape(16.dp),
+          colors = fieldColors,
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("sevak_mobile_input")
+        )
+
+        OutlinedTextField(
+          value = sevakFormState.email,
+          onValueChange = onEmailChanged,
+          label = { Text("ई-मेल (ऐच्छिक)") },
+          placeholder = { Text("उदा. name@example.com") },
+          leadingIcon = { Icon(Icons.Outlined.Email, contentDescription = null) },
+          isError = sevakFormState.emailError != null,
+          supportingText = sevakFormState.emailError?.let { msg -> { Text(msg) } },
+          singleLine = true,
+          keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Email,
+            imeAction = ImeAction.Next
+          ),
+          shape = RoundedCornerShape(16.dp),
+          colors = fieldColors,
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("sevak_email_input")
+        )
+
+        OutlinedTextField(
+          value = sevakFormState.address,
+          onValueChange = onAddressChanged,
+          label = { Text("संपूर्ण पत्ता *") },
+          placeholder = { Text("घर क्र., परिसर, पिनकोड") },
+          leadingIcon = { Icon(Icons.Outlined.Home, contentDescription = null) },
+          isError = sevakFormState.addressError != null,
+          supportingText = sevakFormState.addressError?.let { msg -> { Text(msg) } },
+          maxLines = 3,
+          keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Sentences,
+            imeAction = ImeAction.Next
+          ),
+          shape = RoundedCornerShape(16.dp),
+          colors = fieldColors,
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("sevak_address_input")
+        )
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+          OutlinedTextField(
+            value = sevakFormState.district,
+            onValueChange = onDistrictChanged,
+            label = { Text("जिल्हा *") },
+            placeholder = { Text("उदा. अहिल्यानगर") },
+            leadingIcon = { Icon(Icons.Outlined.Map, contentDescription = null) },
+            isError = sevakFormState.districtError != null,
+            supportingText = sevakFormState.districtError?.let { msg -> { Text(msg) } },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+              capitalization = KeyboardCapitalization.Words,
+              imeAction = ImeAction.Next
+            ),
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.errorContainer
-          ) {
-            Text(
-              text = registrationState.message,
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onErrorContainer,
-              modifier = Modifier.padding(16.dp)
-            )
-          }
-        }
+            colors = fieldColors,
+            modifier = Modifier
+              .weight(1f)
+              .testTag("sevak_district_input")
+          )
 
-        showSavedState && savedRegistration != null -> {
-          RegisteredMemberOpenSummary(
-            registration = savedRegistration,
-            onEdit = { onStartEdit(savedRegistration) },
-            onReset = onResetRegistration
+          OutlinedTextField(
+            value = sevakFormState.city,
+            onValueChange = onCityChanged,
+            label = { Text("शहर *") },
+            placeholder = { Text("शहर / गाव") },
+            leadingIcon = { Icon(Icons.Outlined.LocationCity, contentDescription = null) },
+            isError = sevakFormState.cityError != null,
+            supportingText = sevakFormState.cityError?.let { msg -> { Text(msg) } },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+              capitalization = KeyboardCapitalization.Words,
+              imeAction = ImeAction.Done
+            ),
+            shape = RoundedCornerShape(16.dp),
+            colors = fieldColors,
+            modifier = Modifier
+              .weight(1f)
+              .testTag("sevak_city_input")
           )
         }
 
-        else -> {
-          // Open Form directly on warm cream canvas
-          Column(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 20.dp)
-              .testTag("join_form_card"),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-          ) {
-            val fieldColors = OutlinedTextFieldDefaults.colors(
-              focusedBorderColor = MaterialTheme.colorScheme.primary,
-              unfocusedBorderColor = colors.goldenBorder,
-              focusedLabelColor = MaterialTheme.colorScheme.primary,
-              unfocusedLabelColor = colors.mutedBrown,
-              cursorColor = MaterialTheme.colorScheme.primary,
-              focusedLeadingIconColor = MaterialTheme.colorScheme.primary,
-              unfocusedLeadingIconColor = colors.mutedBrown,
-              focusedContainerColor = colors.whiteCard,
-              unfocusedContainerColor = colors.whiteCard.copy(alpha = 0.78f)
-            )
+        Spacer(modifier = Modifier.height(4.dp))
 
-            OutlinedTextField(
-              value = formState.fullName,
-              onValueChange = onNameChanged,
-              label = { Text("नाव") },
-              placeholder = { Text("तुमचे पूर्ण नाव टाका") },
-              leadingIcon = {
-                Icon(imageVector = Icons.Outlined.Person, contentDescription = null)
-              },
-              isError = formState.fullNameError != null,
-              supportingText = formState.fullNameError?.let { errorMsg ->
-                { Text(text = errorMsg, color = MaterialTheme.colorScheme.error) }
-              },
-              singleLine = true,
-              keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Words,
-                imeAction = ImeAction.Next
-              ),
-              keyboardActions = KeyboardActions(
-                onNext = { focusManager.moveFocus(FocusDirection.Down) }
-              ),
-              shape = RoundedCornerShape(16.dp),
-              colors = fieldColors,
-              modifier = Modifier
-                .fillMaxWidth()
-                .testTag("join_name_input")
-            )
+        Text(
+          text = "आपण कोणत्या प्रकारे संस्थेच्या कार्यात योगदान देऊ इच्छिता? *",
+          style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+          color = colors.maroonHeading
+        )
 
-            OutlinedTextField(
-              value = formState.email,
-              onValueChange = onEmailChanged,
-              label = { Text("ईमेल") },
-              placeholder = { Text("तुमचा ईमेल पत्ता") },
-              leadingIcon = {
-                Icon(imageVector = Icons.Outlined.Email, contentDescription = null)
-              },
-              isError = formState.emailError != null,
-              supportingText = formState.emailError?.let { errorMsg ->
-                { Text(text = errorMsg, color = MaterialTheme.colorScheme.error) }
-              },
-              singleLine = true,
-              keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Email,
-                imeAction = ImeAction.Next
-              ),
-              keyboardActions = KeyboardActions(
-                onNext = { focusManager.moveFocus(FocusDirection.Down) }
-              ),
-              shape = RoundedCornerShape(16.dp),
-              colors = fieldColors,
-              modifier = Modifier
-                .fillMaxWidth()
-                .testTag("join_email_input")
-            )
-
-            OutlinedTextField(
-              value = formState.mobileNumber,
-              onValueChange = onMobileChanged,
-              label = { Text("मोबाईल नंबर") },
-              placeholder = { Text("१० अंकी मोबाईल नंबर") },
-              leadingIcon = {
-                Icon(imageVector = Icons.Outlined.Phone, contentDescription = null)
-              },
-              isError = formState.mobileError != null,
-              supportingText = formState.mobileError?.let { errorMsg ->
-                { Text(text = errorMsg, color = MaterialTheme.colorScheme.error) }
-              },
-              singleLine = true,
-              keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-                imeAction = ImeAction.Done
-              ),
-              keyboardActions = KeyboardActions(
-                onDone = {
-                  focusManager.clearFocus()
-                  onSubmit()
-                }
-              ),
-              shape = RoundedCornerShape(16.dp),
-              colors = fieldColors,
-              modifier = Modifier
-                .fillMaxWidth()
-                .testTag("join_mobile_input")
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-              text = "तुम्हाला कोणत्या उपक्रमात सहभागी व्हायचे आहे? (ऐच्छिक)",
-              style = MaterialTheme.typography.labelLarge,
-              color = colors.maroonHeading
-            )
-
-            FlowRow(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-              verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-              sevaOptions.forEach { option ->
-                val selected = formState.sevaInterest == option
-                FilterChip(
-                  selected = selected,
-                  onClick = {
-                    onSevaInterestChanged(if (selected) "" else option)
-                  },
-                  label = {
-                    Text(
-                      text = option,
-                      style = MaterialTheme.typography.labelMedium
-                    )
-                  },
-                  colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = Color.White,
-                    containerColor = colors.whiteCard,
-                    labelColor = colors.maroonHeading
-                  ),
-                  border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = selected,
-                    borderColor = colors.goldenBorder
+        FlowRow(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+          SEVAK_CONTRIBUTION_OPTIONS.forEachIndexed { idx, option ->
+            val selected = option in sevakFormState.selectedAreas
+            FilterChip(
+              selected = selected,
+              onClick = { onToggleContributionArea(option) },
+              modifier = Modifier.testTag("sevak_area_chip_$idx"),
+              label = {
+                Text(
+                  text = option,
+                  style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                   )
                 )
-              }
-            }
-
-            if (formState.submitError != null) {
-              Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.errorContainer
-              ) {
-                Text(
-                  text = formState.submitError,
-                  style = MaterialTheme.typography.bodyMedium,
-                  color = MaterialTheme.colorScheme.onErrorContainer,
-                  modifier = Modifier.padding(12.dp)
-                )
-              }
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Button(
-              onClick = {
-                focusManager.clearFocus()
-                onSubmit()
               },
-              enabled = !formState.isSubmitting,
-              modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp)
-                .testTag("join_submit_button"),
-              shape = RoundedCornerShape(27.dp),
-              colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = Color.White
+              colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                selectedLabelColor = Color.White,
+                containerColor = colors.whiteCard,
+                labelColor = colors.maroonHeading
+              ),
+              border = FilterChipDefaults.filterChipBorder(
+                enabled = true,
+                selected = selected,
+                borderColor = colors.goldenBorder
               )
-            ) {
-              if (formState.isSubmitting) {
-                CircularProgressIndicator(
-                  modifier = Modifier.size(20.dp),
-                  color = Color.White,
-                  strokeWidth = 2.5.dp
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                  text = "जतन केले जात आहे...",
-                  style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
-              } else {
-                Text(
-                  text = "सहभागी व्हा",
-                  style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
-              }
-            }
+            )
+          }
+        }
 
-            if (formState.isEditingExisting) {
-              OutlinedButton(
-                onClick = onCancelEdit,
+        if (sevakFormState.areasError != null) {
+          Text(
+            text = sevakFormState.areasError,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error
+          )
+        }
+
+        if ("इतर" in sevakFormState.selectedAreas) {
+          OutlinedTextField(
+            value = sevakFormState.otherNote,
+            onValueChange = onOtherNoteChanged,
+            label = { Text("इतर योगदानाविषयी माहिती (ऐच्छिक)") },
+            placeholder = { Text("तुम्ही कोणत्या प्रकारे मदत करू इच्छिता ते लिहा") },
+            maxLines = 2,
+            shape = RoundedCornerShape(16.dp),
+            colors = fieldColors,
+            modifier = Modifier
+              .fillMaxWidth()
+              .testTag("sevak_other_note_input")
+          )
+        }
+
+        if (sevakFormState.submitError != null) {
+          Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.errorContainer
+          ) {
+            Row(
+              modifier = Modifier.padding(12.dp),
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Icon(
+                imageVector = Icons.Filled.ErrorOutline,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(18.dp)
+              )
+              Spacer(modifier = Modifier.width(8.dp))
+              Text(
+                text = sevakFormState.submitError,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer
+              )
+            }
+          }
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Surface(
+          modifier = Modifier.fillMaxWidth(),
+          shape = RoundedCornerShape(14.dp),
+          color = colors.saffronTint.copy(alpha = 0.55f),
+          border = BorderStroke(1.dp, colors.goldenBorder.copy(alpha = 0.6f))
+        ) {
+          Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+          ) {
+            Icon(
+              imageVector = Icons.Outlined.Info,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+              text = "इतर सदस्यांना तुमचे नाव, मोबाईल नंबर, जिल्हा, शहर आणि फोटो दिसेल. तुमचा ई-मेल व पूर्ण पत्ता खाजगी राहील.",
+              style = MaterialTheme.typography.bodySmall,
+              color = colors.warmBrownBody
+            )
+          }
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Button(
+          onClick = {
+            focusManager.clearFocus()
+            onSubmit()
+          },
+          enabled = !sevakFormState.isSubmitting,
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .testTag("sevak_submit_button"),
+          shape = RoundedCornerShape(27.dp),
+          colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = Color.White
+          )
+        ) {
+          if (sevakFormState.isSubmitting) {
+            CircularProgressIndicator(
+              modifier = Modifier.size(20.dp),
+              color = Color.White,
+              strokeWidth = 2.5.dp
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+              text = "प्रोफाइल तयार होत आहे...",
+              style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
+          } else {
+            Text(
+              text = if (myProfile != null) {
+                "प्रोफाइल अपडेट करा"
+              } else {
+                "परशुराम प्रतिष्ठानात प्रोफाइल तयार करा"
+              },
+              style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+              textAlign = TextAlign.Center
+            )
+          }
+        }
+
+        if (mySevakRegistrations.isNotEmpty()) {
+          Spacer(modifier = Modifier.height(10.dp))
+          HorizontalDivider(color = colors.goldenBorder.copy(alpha = 0.6f))
+          Text(
+            text = "तुमची जतन केलेली माहिती",
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = colors.maroonHeading
+          )
+          mySevakRegistrations.take(1).forEach { record ->
+            Surface(
+              modifier = Modifier.fillMaxWidth(),
+              shape = RoundedCornerShape(16.dp),
+              color = colors.whiteCard,
+              border = BorderStroke(1.dp, colors.goldenBorder.copy(alpha = 0.7f))
+            ) {
+              Row(
                 modifier = Modifier
                   .fillMaxWidth()
-                  .height(48.dp)
-                  .testTag("join_cancel_edit_button"),
-                shape = RoundedCornerShape(24.dp),
-                border = BorderStroke(1.dp, colors.goldenBorder),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.maroonHeading)
+                  .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
               ) {
-                Text(text = "रद्द करा", style = MaterialTheme.typography.labelLarge)
+                Column(modifier = Modifier.weight(1f)) {
+                  Text(
+                    text = record.fullName,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = colors.maroonHeading
+                  )
+                  Text(
+                    text = "${record.city}, जि. ${record.district}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                  )
+                  Text(
+                    text = record.contributionAreas.joinToString(", "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.mutedBrown
+                  )
+                }
               }
             }
           }
@@ -419,10 +536,18 @@ fun JoinUsScreen(
     }
   }
 
-  // Warm Marathi Confirmation Modal
-  if (formState.showSuccessModal) {
+  // Post-Creation Optional Profile Photo Step (with Skip option)
+  val savedSevak = sevakFormState.submittedSevak
+  if (savedSevak != null) {
+    val existingBitmap = remember(myProfile?.photoBase64) {
+      decodeBase64ToImageBitmap(myProfile?.photoBase64)
+    }
     AlertDialog(
-      onDismissRequest = onDismissSuccessModal,
+      onDismissRequest = {
+        if (!isUpdatingPhoto) {
+          onDismissSuccessAndOpenProfile()
+        }
+      },
       containerColor = colors.whiteCard,
       shape = RoundedCornerShape(28.dp),
       icon = {
@@ -443,165 +568,123 @@ fun JoinUsScreen(
       },
       title = {
         Text(
-          text = "${formState.submittedName}, आपले हार्दिक स्वागत!",
-          style = MaterialTheme.typography.headlineSmall,
+          text = "तुमची प्रोफाइल तयार झाली!",
+          style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
           color = colors.maroonHeading,
           textAlign = TextAlign.Center
         )
       },
       text = {
-        Text(
-          text = "श्री परशुराम प्रतिष्ठान, अहिल्यानगरच्या संकल्पनेत तुमचा सहभाग क्लाउडवर यशस्वीरित्या नोंदवला गेला आहे. सेवा, संस्कार आणि संघटनाच्या कार्यात जोडल्याबद्दल मनःपूर्वक धन्यवाद.",
-          style = MaterialTheme.typography.bodyLarge,
-          color = colors.warmBrownBody,
-          textAlign = TextAlign.Center
-        )
+        Column(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+          Text(
+            text = "${savedSevak.fullName}, तुम्हाला हवा असल्यास प्रोफाइल फोटो जोडू शकता किंवा थेट पुढे जाऊ शकता.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.warmBrownBody,
+            textAlign = TextAlign.Center
+          )
+
+          Box(
+            modifier = Modifier
+              .size(84.dp)
+              .clip(CircleShape)
+              .background(colors.saffronTint)
+              .border(2.dp, colors.goldenBorder, CircleShape),
+            contentAlignment = Alignment.Center
+          ) {
+            if (existingBitmap != null) {
+              Image(
+                bitmap = existingBitmap,
+                contentDescription = "प्रोफाइल फोटो",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+              )
+            } else {
+              Text(
+                text = extractInitials(savedSevak.fullName),
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary
+              )
+            }
+          }
+
+          if (photoErrorMessage != null) {
+            Text(
+              text = photoErrorMessage,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.error,
+              textAlign = TextAlign.Center
+            )
+          }
+
+          if (isUpdatingPhoto) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+              CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.primary
+              )
+              Text(
+                text = "फोटो सेव्ह होत आहे...",
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.mutedBrown
+              )
+            }
+          }
+        }
       },
       confirmButton = {
         Button(
-          onClick = onDismissSuccessModal,
+          onClick = {
+            photoPickerLauncher.launch(
+              PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+          },
+          enabled = !isUpdatingPhoto,
           modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
-            .testTag("join_success_confirm_button"),
+            .testTag("profile_photo_pick_button"),
           shape = RoundedCornerShape(24.dp),
           colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = Color.White
           )
         ) {
-          Text(text = "धन्यवाद", style = MaterialTheme.typography.labelLarge)
+          Icon(
+            imageVector = Icons.Filled.AddAPhoto,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp)
+          )
+          Spacer(modifier = Modifier.width(8.dp))
+          Text(
+            text = if (existingBitmap != null) "फोटो बदला" else "प्रोफाइल फोटो जोडा",
+            style = MaterialTheme.typography.labelLarge
+          )
+        }
+      },
+      dismissButton = {
+        TextButton(
+          onClick = onDismissSuccessAndOpenProfile,
+          enabled = !isUpdatingPhoto,
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .testTag("profile_photo_skip_button")
+        ) {
+          Text(
+            text = "स्किप करा",
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.maroonHeading
+          )
         }
       }
-    )
-  }
-}
-
-@Composable
-private fun RegisteredMemberOpenSummary(
-  registration: FirestoreMemberRegistration,
-  onEdit: () -> Unit,
-  onReset: () -> Unit
-) {
-  val colors = PratishthanThemeTokens.colors
-  Column(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(horizontal = 20.dp)
-      .testTag("join_registered_card")
-  ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      Box(
-        modifier = Modifier
-          .size(46.dp)
-          .clip(CircleShape)
-          .background(colors.successTint),
-        contentAlignment = Alignment.Center
-      ) {
-        Icon(
-          imageVector = Icons.Filled.CloudDone,
-          contentDescription = null,
-          tint = colors.success,
-          modifier = Modifier.size(24.dp)
-        )
-      }
-      Spacer(modifier = Modifier.width(12.dp))
-      Column(modifier = Modifier.weight(1f)) {
-        Text(
-          text = "तुमचा सहभाग नोंदवला आहे",
-          style = MaterialTheme.typography.titleLarge,
-          color = colors.maroonHeading
-        )
-        Text(
-          text = "तुमची माहिती Firebase क्लाउडवर सुरक्षित जतन आहे",
-          style = MaterialTheme.typography.bodySmall,
-          color = colors.success
-        )
-      }
-    }
-
-    Spacer(modifier = Modifier.height(18.dp))
-
-    SavedDetailRow(label = "नाव", value = registration.fullName)
-    HorizontalDivider(
-      modifier = Modifier.padding(vertical = 10.dp),
-      color = colors.goldenBorder.copy(alpha = 0.55f)
-    )
-    SavedDetailRow(label = "ईमेल", value = registration.email)
-    HorizontalDivider(
-      modifier = Modifier.padding(vertical = 10.dp),
-      color = colors.goldenBorder.copy(alpha = 0.55f)
-    )
-    SavedDetailRow(label = "मोबाईल नंबर", value = registration.mobileNumber)
-    if (!registration.sevaInterest.isNullOrBlank()) {
-      HorizontalDivider(
-        modifier = Modifier.padding(vertical = 10.dp),
-        color = colors.goldenBorder.copy(alpha = 0.55f)
-      )
-      SavedDetailRow(label = "निवडलेला उपक्रम", value = registration.sevaInterest)
-    }
-
-    Spacer(modifier = Modifier.height(22.dp))
-
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-      OutlinedButton(
-        onClick = onEdit,
-        modifier = Modifier
-          .weight(1f)
-          .height(48.dp)
-          .testTag("join_edit_button"),
-        shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(1.dp, colors.goldenBorder),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.maroonHeading)
-      ) {
-        Icon(
-          imageVector = Icons.Filled.Edit,
-          contentDescription = null,
-          modifier = Modifier.size(17.dp)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(text = "माहिती बदला", style = MaterialTheme.typography.labelLarge)
-      }
-
-      OutlinedButton(
-        onClick = onReset,
-        modifier = Modifier
-          .weight(1f)
-          .height(48.dp)
-          .testTag("join_reset_button"),
-        shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(1.dp, colors.goldenBorder),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
-      ) {
-        Icon(
-          imageVector = Icons.Filled.Refresh,
-          contentDescription = null,
-          modifier = Modifier.size(17.dp)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(text = "नोंदणी रद्द करा", style = MaterialTheme.typography.labelLarge)
-      }
-    }
-  }
-}
-
-@Composable
-private fun SavedDetailRow(label: String, value: String) {
-  val colors = PratishthanThemeTokens.colors
-  Column(modifier = Modifier.fillMaxWidth()) {
-    Text(
-      text = label,
-      style = MaterialTheme.typography.labelMedium,
-      color = colors.mutedBrown
-    )
-    Spacer(modifier = Modifier.height(2.dp))
-    Text(
-      text = value,
-      style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-      color = colors.maroonHeading
     )
   }
 }

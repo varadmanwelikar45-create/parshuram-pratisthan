@@ -24,6 +24,19 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true &&
+             'email' in request.auth.token &&
+             request.auth.token.email == 'varadmanwelikar45@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -37,9 +50,11 @@ service cloud.firestore {
              data.email is string &&
              data.email.size() >= 3 &&
              data.email.size() <= 150 &&
-             data.mobileNumber is string &&
-             data.mobileNumber.matches('^[0-9]{10}$') &&
+             ((!('mobileNumber' in data) && 'authMethod' in data && data.authMethod == 'google') ||
+              (data.mobileNumber is string && data.mobileNumber.matches('^[0-9]{10}$'))) &&
              (!('sevaInterest' in data) || (data.sevaInterest is string && data.sevaInterest.size() <= 60)) &&
+             (!('onboardingPurpose' in data) || (data.onboardingPurpose is string && data.onboardingPurpose.size() >= 2 && data.onboardingPurpose.size() <= 80)) &&
+             (!('authMethod' in data) || data.authMethod in ['phone', 'google']) &&
              data.createdAt is timestamp &&
              data.createdAt <= request.time &&
              data.updatedAt is timestamp &&
@@ -63,14 +78,213 @@ service cloud.firestore {
              data.updatedAt <= request.time;
     }
 
+    function isValidAdminMember(data, adminUid) {
+      return data.userId is string &&
+             data.userId == adminUid &&
+             data.email is string &&
+             data.email.size() >= 3 &&
+             data.email.size() <= 150 &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
+             data.role == 'admin' &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidDriveConfig(data) {
+      return data.folderId is string &&
+             data.folderId.size() >= 5 &&
+             data.folderId.size() <= 128 &&
+             data.spreadsheetId is string &&
+             data.spreadsheetId.size() >= 5 &&
+             data.spreadsheetId.size() <= 128 &&
+             data.spreadsheetName is string &&
+             data.spreadsheetName.size() >= 2 &&
+             data.spreadsheetName.size() <= 120 &&
+             data.spreadsheetUrl is string &&
+             data.spreadsheetUrl.size() >= 10 &&
+             data.spreadsheetUrl.size() <= 300 &&
+             data.spreadsheetUrl.matches('^https://.*') &&
+             data.headerConfigured is bool &&
+             data.updatedBy is string &&
+             data.updatedBy == request.auth.uid &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidRegistrationCounter(data) {
+      return data.lastNumber is int &&
+             data.lastNumber >= 1 &&
+             data.lastNumber <= 1000000 &&
+             data.updatedBy is string &&
+             data.updatedBy == request.auth.uid &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidParikramaRegistration(data, regId) {
+      return data.registrationId is string &&
+             data.registrationId == regId &&
+             data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.primaryName is string &&
+             data.primaryName.size() >= 2 &&
+             data.primaryName.size() <= 100 &&
+             data.primaryMobile is string &&
+             data.primaryMobile.matches('^[0-9]{10}$') &&
+             data.totalTravellers is int &&
+             data.totalTravellers >= 1 &&
+             data.totalTravellers <= 20 &&
+             data.registrationDateText is string &&
+             data.registrationDateText.size() >= 4 &&
+             data.registrationDateText.size() <= 40 &&
+             data.driveSyncStatus in ['SYNCED', 'PENDING', 'FAILED', 'NOT_CONFIGURED'] &&
+             (!('driveSyncError' in data) || (data.driveSyncError is string && data.driveSyncError.size() <= 300)) &&
+             (!('driveSpreadsheetId' in data) || (data.driveSpreadsheetId is string && data.driveSpreadsheetId.size() <= 128)) &&
+             data.driveSyncedRowCount is int &&
+             data.driveSyncedRowCount >= 0 &&
+             data.driveSyncedRowCount <= 20 &&
+             data.clientRequestId is string &&
+             data.clientRequestId.size() >= 8 &&
+             data.clientRequestId.size() <= 64 &&
+             data.clientRequestId.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidParikramaTraveller(data, regId) {
+      return data.registrationId is string &&
+             data.registrationId == regId &&
+             data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.travellerNumber is int &&
+             data.travellerNumber >= 1 &&
+             data.travellerNumber <= 20 &&
+             data.fullName is string &&
+             data.fullName.size() >= 2 &&
+             data.fullName.size() <= 100 &&
+             data.mobileNumber is string &&
+             data.mobileNumber.matches('^[0-9]{10}$') &&
+             data.address is string &&
+             data.address.size() >= 5 &&
+             data.address.size() <= 300 &&
+             data.age is int &&
+             data.age >= 1 &&
+             data.age <= 120 &&
+             data.aadhaarNumber is string &&
+             data.aadhaarNumber.matches('^[0-9]{12}$') &&
+             data.medicalCondition in ['NONE', 'BP', 'DIABETES', 'OTHER'] &&
+             (!('medicalDetails' in data) || (data.medicalDetails is string && data.medicalDetails.size() <= 300)) &&
+             data.totalTravellers is int &&
+             data.totalTravellers >= 1 &&
+             data.totalTravellers <= 20 &&
+             data.registrationDateText is string &&
+             data.registrationDateText.size() >= 4 &&
+             data.registrationDateText.size() <= 40 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidSevakRegistration(data, sevakId) {
+      return data.sevakId is string &&
+             data.sevakId == sevakId &&
+             data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.fullName is string &&
+             data.fullName.size() >= 2 &&
+             data.fullName.size() <= 100 &&
+             data.mobileNumber is string &&
+             data.mobileNumber.matches('^[0-9]{10}$') &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 150)) &&
+             data.address is string &&
+             data.address.size() >= 5 &&
+             data.address.size() <= 300 &&
+             data.district is string &&
+             data.district.size() >= 2 &&
+             data.district.size() <= 60 &&
+             data.city is string &&
+             data.city.size() >= 2 &&
+             data.city.size() <= 60 &&
+             data.contributionAreas is list &&
+             data.contributionAreas.size() >= 1 &&
+             data.contributionAreas.size() <= 6 &&
+             data.contributionAreas[0] is string &&
+             (!('otherContributionNote' in data) || (data.otherContributionNote is string && data.otherContributionNote.size() <= 200)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidCommunityProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.fullName is string &&
+             data.fullName.size() >= 2 &&
+             data.fullName.size() <= 100 &&
+             data.mobileNumber is string &&
+             data.mobileNumber.matches('^[0-9]{10}$') &&
+             data.district is string &&
+             data.district.size() >= 2 &&
+             data.district.size() <= 60 &&
+             data.city is string &&
+             data.city.size() >= 2 &&
+             data.city.size() <= 60 &&
+             data.contributionAreas is list &&
+             data.contributionAreas.size() >= 1 &&
+             data.contributionAreas.size() <= 6 &&
+             data.contributionAreas[0] is string &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 200)) &&
+             (!('photoBase64' in data) || (data.photoBase64 is string && data.photoBase64.size() <= 250000)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidCommunityPost(data, postId) {
+      return data.postId is string &&
+             data.postId == postId &&
+             data.authorUserId is string &&
+             data.authorUserId.size() >= 1 &&
+             data.authorUserId.size() <= 128 &&
+             data.authorName is string &&
+             data.authorName.size() >= 2 &&
+             data.authorName.size() <= 100 &&
+             data.authorCity is string &&
+             data.authorCity.size() >= 2 &&
+             data.authorCity.size() <= 60 &&
+             data.authorDistrict is string &&
+             data.authorDistrict.size() >= 2 &&
+             data.authorDistrict.size() <= 60 &&
+             data.caption is string &&
+             data.caption.size() <= 1000 &&
+             (!('authorPhotoBase64' in data) || (data.authorPhotoBase64 is string && data.authorPhotoBase64.size() <= 250000)) &&
+             (!('photoBase64' in data) || (data.photoBase64 is string && data.photoBase64.size() <= 700000)) &&
+             (data.caption.size() >= 1 || ('photoBase64' in data && data.photoBase64 is string && data.photoBase64.size() >= 10)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // --- Existing User Profile & Personal Parikrama Progress ---
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
       allow list: if isOwner(userId);
 
       allow create: if isOwner(userId) &&
                        isValidId(userId) &&
-                       incoming().keys().hasAll(['userId', 'fullName', 'email', 'mobileNumber', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['userId', 'fullName', 'email', 'mobileNumber', 'sevaInterest', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'email', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'email', 'mobileNumber', 'sevaInterest', 'onboardingPurpose', 'authMethod', 'createdAt', 'updatedAt']) &&
                        isValidMemberRegistration(incoming());
 
       allow update: if isOwner(userId) &&
@@ -78,7 +292,7 @@ service cloud.firestore {
                        isValidMemberRegistration(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'mobileNumber', 'sevaInterest', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'mobileNumber', 'sevaInterest', 'onboardingPurpose', 'authMethod', 'updatedAt']);
 
       allow delete: if isOwner(userId) && isValidId(userId);
 
@@ -102,6 +316,189 @@ service cloud.firestore {
 
         allow delete: if isOwner(userId) && isValidId(stopId);
       }
+    }
+
+    // --- Authorized Institute Administrators (no circular exists() in get) ---
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isBootstrappedAdmin() || (isSignedIn() && request.auth.uid == adminUid));
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isBootstrappedAdmin() &&
+                       isValidId(adminUid) &&
+                       incoming().keys().hasAll(['userId', 'email', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+                       isValidAdminMember(incoming(), adminUid);
+
+      allow update: if isBootstrappedAdmin() &&
+                       isValidId(adminUid) &&
+                       isValidAdminMember(incoming(), adminUid) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role', 'updatedAt']);
+
+      allow delete: if isBootstrappedAdmin() && isValidId(adminUid);
+    }
+
+    // --- Central Google Drive Spreadsheet Configuration & Atomic Registration Counter (no PII/secrets) ---
+    match /app_config/{configId} {
+      allow get: if isSignedIn() && (configId == 'drive_settings' || configId == 'registration_counter');
+      allow list: if false;
+
+      allow create: if (isAdmin() &&
+                        configId == 'drive_settings' &&
+                        incoming().keys().hasAll(['folderId', 'spreadsheetId', 'spreadsheetName', 'spreadsheetUrl', 'headerConfigured', 'updatedBy', 'updatedAt']) &&
+                        incoming().keys().hasOnly(['folderId', 'spreadsheetId', 'spreadsheetName', 'spreadsheetUrl', 'headerConfigured', 'updatedBy', 'updatedAt']) &&
+                        isValidDriveConfig(incoming())) ||
+                       (isSignedIn() &&
+                        configId == 'registration_counter' &&
+                        incoming().keys().hasAll(['lastNumber', 'updatedBy', 'updatedAt']) &&
+                        incoming().keys().hasOnly(['lastNumber', 'updatedBy', 'updatedAt']) &&
+                        isValidRegistrationCounter(incoming()) &&
+                        incoming().lastNumber == 1);
+
+      allow update: if (isAdmin() &&
+                        configId == 'drive_settings' &&
+                        incoming().keys().hasAll(['folderId', 'spreadsheetId', 'spreadsheetName', 'spreadsheetUrl', 'headerConfigured', 'updatedBy', 'updatedAt']) &&
+                        incoming().keys().hasOnly(['folderId', 'spreadsheetId', 'spreadsheetName', 'spreadsheetUrl', 'headerConfigured', 'updatedBy', 'updatedAt']) &&
+                        isValidDriveConfig(incoming())) ||
+                       (isSignedIn() &&
+                        configId == 'registration_counter' &&
+                        incoming().keys().hasAll(['lastNumber', 'updatedBy', 'updatedAt']) &&
+                        incoming().keys().hasOnly(['lastNumber', 'updatedBy', 'updatedAt']) &&
+                        isValidRegistrationCounter(incoming()) &&
+                        incoming().lastNumber == existing().lastNumber + 1);
+
+      allow delete: if isBootstrappedAdmin() && configId == 'drive_settings';
+    }
+
+    // --- Multi-Person Parikrama Registrations (strict PII isolation) ---
+    match /parikrama_registrations/{registrationId} {
+      allow get: if isValidId(registrationId) &&
+                    ((isSignedIn() && existing().userId == request.auth.uid) || isAdmin());
+
+      allow list: if (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(registrationId) &&
+                       incoming().keys().hasAll(['registrationId', 'userId', 'primaryName', 'primaryMobile', 'totalTravellers', 'registrationDateText', 'driveSyncStatus', 'driveSyncedRowCount', 'clientRequestId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['registrationId', 'userId', 'primaryName', 'primaryMobile', 'totalTravellers', 'registrationDateText', 'driveSyncStatus', 'driveSyncError', 'driveSpreadsheetId', 'driveSyncedRowCount', 'clientRequestId', 'createdAt', 'updatedAt']) &&
+                       isValidParikramaRegistration(incoming(), registrationId) &&
+                       incoming().userId == request.auth.uid;
+
+      allow update: if isSignedIn() &&
+                       isValidId(registrationId) &&
+                       isValidParikramaRegistration(incoming(), registrationId) &&
+                       (existing().userId == request.auth.uid || isAdmin()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().registrationId == existing().registrationId &&
+                       incoming().clientRequestId == existing().clientRequestId &&
+                       incoming().totalTravellers == existing().totalTravellers &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['driveSyncStatus', 'driveSyncError', 'driveSpreadsheetId', 'driveSyncedRowCount', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(registrationId);
+
+      match /travellers/{travellerId} {
+        allow get: if isValidId(registrationId) &&
+                      isValidId(travellerId) &&
+                      ((isSignedIn() && existing().userId == request.auth.uid) || isAdmin());
+
+        allow list: if (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+
+        allow create: if isSignedIn() &&
+                         isValidId(registrationId) &&
+                         isValidId(travellerId) &&
+                         incoming().keys().hasAll(['registrationId', 'userId', 'travellerNumber', 'fullName', 'mobileNumber', 'address', 'age', 'aadhaarNumber', 'medicalCondition', 'totalTravellers', 'registrationDateText', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['registrationId', 'userId', 'travellerNumber', 'fullName', 'mobileNumber', 'address', 'age', 'aadhaarNumber', 'medicalCondition', 'medicalDetails', 'totalTravellers', 'registrationDateText', 'createdAt', 'updatedAt']) &&
+                         isValidParikramaTraveller(incoming(), registrationId) &&
+                         incoming().userId == request.auth.uid &&
+                         existsAfter(/databases/$(database)/documents/parikrama_registrations/$(registrationId)) &&
+                         getAfter(/databases/$(database)/documents/parikrama_registrations/$(registrationId)).data.userId == request.auth.uid;
+
+        allow update: if isAdmin() &&
+                         isValidId(registrationId) &&
+                         isValidId(travellerId) &&
+                         isValidParikramaTraveller(incoming(), registrationId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().registrationId == existing().registrationId &&
+                         incoming().travellerNumber == existing().travellerNumber &&
+                         incoming().createdAt == existing().createdAt;
+
+        allow delete: if isAdmin() && isValidId(registrationId) && isValidId(travellerId);
+      }
+    }
+
+    // --- Separate Parshuram Sevak Registrations ---
+    match /parshuram_sevaks/{sevakId} {
+      allow get: if isValidId(sevakId) &&
+                    ((isSignedIn() && existing().userId == request.auth.uid) || isAdmin());
+
+      allow list: if (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(sevakId) &&
+                       incoming().keys().hasAll(['sevakId', 'userId', 'fullName', 'mobileNumber', 'address', 'district', 'city', 'contributionAreas', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['sevakId', 'userId', 'fullName', 'mobileNumber', 'email', 'address', 'district', 'city', 'contributionAreas', 'otherContributionNote', 'createdAt', 'updatedAt']) &&
+                       isValidSevakRegistration(incoming(), sevakId) &&
+                       incoming().userId == request.auth.uid;
+
+      allow update: if isSignedIn() &&
+                       isValidId(sevakId) &&
+                       isValidSevakRegistration(incoming(), sevakId) &&
+                       (existing().userId == request.auth.uid || isAdmin()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().sevakId == existing().sevakId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'mobileNumber', 'email', 'address', 'district', 'city', 'contributionAreas', 'otherContributionNote', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(sevakId);
+    }
+
+    // --- Public Community Profiles (signed-in members see name, mobile, district, city, photo) ---
+    match /community_profiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'mobileNumber', 'district', 'city', 'contributionAreas', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'mobileNumber', 'district', 'city', 'contributionAreas', 'bio', 'photoBase64', 'createdAt', 'updatedAt']) &&
+                       isValidCommunityProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidCommunityProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'mobileNumber', 'district', 'city', 'contributionAreas', 'bio', 'photoBase64', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // --- Shared Community Posts Feed (signed-in members can read, authors create/edit/delete, admins moderate) ---
+    match /community_posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId);
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       incoming().keys().hasAll(['postId', 'authorUserId', 'authorName', 'authorCity', 'authorDistrict', 'caption', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['postId', 'authorUserId', 'authorName', 'authorCity', 'authorDistrict', 'authorPhotoBase64', 'caption', 'photoBase64', 'createdAt', 'updatedAt']) &&
+                       isValidCommunityPost(incoming(), postId) &&
+                       incoming().authorUserId == request.auth.uid;
+
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       existing().authorUserId == request.auth.uid &&
+                       isValidCommunityPost(incoming(), postId) &&
+                       incoming().postId == existing().postId &&
+                       incoming().authorUserId == existing().authorUserId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'authorCity', 'authorDistrict', 'authorPhotoBase64', 'caption', 'photoBase64', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(postId) &&
+                       (existing().authorUserId == request.auth.uid || isAdmin());
     }
   }
 }

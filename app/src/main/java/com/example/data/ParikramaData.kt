@@ -21,14 +21,28 @@ object ParikramaData {
 
   const val TRUST_NAME = "श्री परशुराम प्रतिष्ठान, अहिल्यानगर"
   const val TRUST_TAGLINE = "सेवा • संस्कार • संघटन"
-  const val TRUST_MILESTONE = "१२ वे वर्ष — एका तपाची यशस्वी वाटचाल"
+  const val TRUST_MILESTONE = "वर्ष १३ वे"
   const val TRUST_REGISTRATION = "रजि. क्र. MH/987/ दि. ३०-१२-२०१५ / F/19192/2016"
+
+  const val CONTACT_PHONE_RAW = "+919372722372"
+  const val CONTACT_PHONE_DISPLAY = "+919372722372"
+  const val INSTAGRAM_URL =
+    "https://www.instagram.com/shriparshurampratishthan?utm_source=ig_web_button_share_sheet&evlk=ZDNlZDc0MzIxNw=="
+  const val INSTAGRAM_HANDLE = "@shriparshurampratishthan"
+  const val FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61585092930099"
+  const val FACEBOOK_LABEL = "श्री परशुराम प्रतिष्ठान, अहिल्यानगर"
+
+  const val MANDIR_DONATION_TITLE = "श्री परशुराम मंदिर बांधकाम सहकार्य"
+  const val MANDIR_DONATION_APPEAL =
+    "परशुराम प्रतिष्ठानसाठी आपला छोटासा हातभार खालील स्कॅनरद्वारे देऊ शकता."
+  const val MANDIR_DONATION_UPI_ID = "shri9623573@barodampay"
+  const val MANDIR_DONATION_PAYEE = "SHRI PARSHURAM PRATISTHAN"
 
   const val PARIKRAMA_TITLE = "भार्गव दर्शन परिक्रमा"
   const val PARIKRAMA_ROUTE_SUMMARY = "अहिल्यानगर (दिल्ली गेट) ते श्री क्षेत्र जानापाव (मध्य प्रदेश)"
 
   const val ABOUT_PARAGRAPH_1 =
-    "श्री परशुराम प्रतिष्ठान, अहिल्यानगर हे सेवा, संस्कार आणि संघटन या त्रिसूत्रीवर कार्य करणारे सामाजिक व सांस्कृतिक प्रतिष्ठान आहे. काही ध्येयवेड्या व्यक्तींनी सुरू केलेल्या या प्रवासाने बाराव्या वर्षात पदार्पण करत एका तपाची यशस्वी पूर्तता केली आहे."
+    "श्री परशुराम प्रतिष्ठान, अहिल्यानगर हे सेवा, संस्कार आणि संघटन या त्रिसूत्रीवर कार्य करणारे सामाजिक व सांस्कृतिक प्रतिष्ठान आहे. काही ध्येयवेड्या व्यक्तींनी सुरू केलेल्या या प्रवासाने आता तेराव्या वर्षात यशस्वीरीत्या वाटचाल सुरू ठेवली आहे."
 
   const val ABOUT_PARAGRAPH_2 =
     "भगवान श्री परशुराम यांच्या ब्राह्मतेज आणि क्षात्रतेजाच्या आदर्शांतून प्रेरणा घेत, समाजात ऐक्य निर्माण करणे, संस्कार रुजवणे आणि गरजूंपर्यंत सेवा पोहोचवणे हा आमचा मुख्य उद्देश आहे. अक्षय्यतृतीयेनिमित्त आयोजित जन्मोत्सव सोहळा आणि अहिल्यानगरच्या दिल्ली गेटपासून निघणारी भार्गव दर्शन परिक्रमा या माध्यमातून आम्ही महाराष्ट्र व शेजारील तीर्थक्षेत्रांपर्यंत भक्ती, संवाद आणि संघटनाचा सेतू अधिक भक्कम करत आहोत."

@@ -24,11 +24,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.GroupAdd
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TempleHindu
@@ -51,7 +50,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
 import com.example.data.ParikramaData
+import com.example.ui.components.FacebookFollowStrip
+import com.example.ui.components.InstagramFollowStrip
 import com.example.ui.components.TempleArchDivider
 import com.example.ui.theme.PratishthanThemeTokens
 
@@ -62,7 +64,9 @@ fun ContactScreen(
   signedInName: String?,
   onSignOut: () -> Unit,
   onNavigateToJoin: () -> Unit,
-  onNavigateToRoute: () -> Unit
+  onNavigateToRoute: () -> Unit,
+  isAdmin: Boolean = false,
+  onOpenAdminPanel: () -> Unit = {}
 ) {
   val colors = PratishthanThemeTokens.colors
   val context = LocalContext.current
@@ -109,7 +113,7 @@ fun ContactScreen(
         )
       }
 
-      // Open Hairline-Separated Trust Information List (No boxy card wrappers)
+      // Open Hairline-Separated Trust Information List (Removed नोंदणी क्रमांक & परिक्रमा आरंभस्थान; added phone contact)
       Column(
         modifier = Modifier
           .fillMaxWidth()
@@ -126,18 +130,20 @@ fun ContactScreen(
           color = colors.goldenBorder.copy(alpha = 0.55f)
         )
         ContactInfoRow(
-          icon = Icons.Filled.Badge,
-          label = "नोंदणी क्रमांक",
-          value = ParikramaData.TRUST_REGISTRATION
-        )
-        HorizontalDivider(
-          modifier = Modifier.padding(vertical = 12.dp),
-          color = colors.goldenBorder.copy(alpha = 0.55f)
-        )
-        ContactInfoRow(
-          icon = Icons.Filled.LocationOn,
-          label = "परिक्रमा आरंभस्थान",
-          value = "दिल्ली गेट, अहिल्यानगर (महाराष्ट्र)"
+          icon = Icons.Filled.Call,
+          label = "संपर्क",
+          value = ParikramaData.CONTACT_PHONE_DISPLAY,
+          modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable {
+              val dialIntent = Intent(
+                Intent.ACTION_DIAL,
+                Uri.parse("tel:${ParikramaData.CONTACT_PHONE_RAW}")
+              )
+              runCatching { context.startActivity(dialIntent) }
+            }
+            .padding(vertical = 4.dp)
+            .testTag("contact_phone_row")
         )
         HorizontalDivider(
           modifier = Modifier.padding(vertical = 12.dp),
@@ -150,9 +156,23 @@ fun ContactScreen(
         )
       }
 
+      Spacer(modifier = Modifier.height(18.dp))
+
+      // Instagram Link with Logo
+      InstagramFollowStrip(
+        modifier = Modifier.padding(horizontal = 20.dp)
+      )
+
+      Spacer(modifier = Modifier.height(10.dp))
+
+      // Facebook Link with Logo
+      FacebookFollowStrip(
+        modifier = Modifier.padding(horizontal = 20.dp)
+      )
+
       Spacer(modifier = Modifier.height(22.dp))
 
-      // Open Pill Action Cluster for Map & Share
+      // Open Pill Action Cluster for Call & Share
       Column(
         modifier = Modifier
           .fillMaxWidth()
@@ -161,26 +181,28 @@ fun ContactScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
       ) {
         Text(
-          text = "प्रस्थान स्थळ व माहिती प्रसार",
+          text = "संपर्क व माहिती प्रसार",
           style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
           color = colors.maroonHeading
         )
         Text(
-          text = "नकाशात प्रस्थान स्थळ पाहण्यासाठी किंवा भक्तांना परिक्रमेची माहिती पाठवण्यासाठी खालील बटण वापरा.",
+          text = "अधिक माहितीसाठी थेट कॉल करा किंवा इतर भक्तांना परिक्रमेची माहिती शेअर करा.",
           style = MaterialTheme.typography.bodyMedium,
           color = colors.warmBrownBody
         )
 
         Button(
           onClick = {
-            val geoUri = Uri.parse("geo:19.0948,74.7480?q=Delhi+Gate+Ahilyanagar+Maharashtra")
-            val mapIntent = Intent(Intent.ACTION_VIEW, geoUri)
-            runCatching { context.startActivity(mapIntent) }
+            val dialIntent = Intent(
+              Intent.ACTION_DIAL,
+              Uri.parse("tel:${ParikramaData.CONTACT_PHONE_RAW}")
+            )
+            runCatching { context.startActivity(dialIntent) }
           },
           modifier = Modifier
             .fillMaxWidth()
             .height(50.dp)
-            .testTag("contact_open_map_button"),
+            .testTag("contact_call_button"),
           shape = RoundedCornerShape(25.dp),
           colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
@@ -188,12 +210,15 @@ fun ContactScreen(
           )
         ) {
           Icon(
-            imageVector = Icons.Filled.Map,
+            imageVector = Icons.Filled.Call,
             contentDescription = null,
             modifier = Modifier.size(18.dp)
           )
           Spacer(modifier = Modifier.width(8.dp))
-          Text(text = "दिल्ली गेट नकाशात पहा", style = MaterialTheme.typography.labelLarge)
+          Text(
+            text = "कॉल करा: ${ParikramaData.CONTACT_PHONE_DISPLAY}",
+            style = MaterialTheme.typography.labelLarge
+          )
         }
 
         OutlinedButton(
@@ -204,6 +229,9 @@ fun ContactScreen(
               appendLine()
               appendLine("🚩 ${ParikramaData.PARIKRAMA_TITLE}")
               appendLine("मार्ग: ${ParikramaData.PARIKRAMA_ROUTE_SUMMARY}")
+              appendLine("📞 संपर्क: ${ParikramaData.CONTACT_PHONE_DISPLAY}")
+              appendLine("Instagram: ${ParikramaData.INSTAGRAM_URL}")
+              appendLine("Facebook: ${ParikramaData.FACEBOOK_URL}")
               appendLine()
               append(ParikramaData.TRUST_TAGLINE)
             }
@@ -286,6 +314,36 @@ fun ContactScreen(
         }
       }
 
+      // Restricted Admin Panel entry (visible ONLY to authorized administrators)
+      if (isAdmin) {
+        Spacer(modifier = Modifier.height(18.dp))
+        Button(
+          onClick = onOpenAdminPanel,
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .height(50.dp)
+            .testTag("open_admin_panel_button"),
+          shape = RoundedCornerShape(25.dp),
+          colors = ButtonDefaults.buttonColors(
+            containerColor = colors.maroonHeading,
+            contentColor = Color.White
+          )
+        ) {
+          Icon(
+            imageVector = Icons.Filled.AdminPanelSettings,
+            contentDescription = null,
+            tint = colors.goldenHighlightTint,
+            modifier = Modifier.size(20.dp)
+          )
+          Spacer(modifier = Modifier.width(8.dp))
+          Text(
+            text = "प्रशासन पॅनेल (Admin) उघडा",
+            style = MaterialTheme.typography.labelLarge
+          )
+        }
+      }
+
       // Signed-In Account Strip with Sign Out
       if (!signedInEmail.isNullOrBlank() || !signedInName.isNullOrBlank()) {
         Spacer(modifier = Modifier.height(24.dp))
@@ -354,11 +412,12 @@ fun ContactScreen(
 private fun ContactInfoRow(
   icon: ImageVector,
   label: String,
-  value: String
+  value: String,
+  modifier: Modifier = Modifier
 ) {
   val colors = PratishthanThemeTokens.colors
   Row(
-    modifier = Modifier.fillMaxWidth(),
+    modifier = modifier.fillMaxWidth(),
     verticalAlignment = Alignment.Top
   ) {
     Box(

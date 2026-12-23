@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Place
@@ -51,9 +52,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.ParikramaData
 import com.example.ui.components.EditorialQuoteBand
+import com.example.ui.components.FacebookFollowStrip
+import com.example.ui.components.InstagramFollowStrip
 import com.example.ui.components.MilestoneBadge
 import com.example.ui.components.PratishthanLogoEmblem
 import com.example.ui.components.TempleArchDivider
+import com.example.ui.components.TempleDonationSection
 import com.example.ui.theme.PratishthanThemeTokens
 
 @Composable
@@ -63,7 +67,8 @@ fun HomeScreen(
   onNavigateToRoute: () -> Unit,
   onNavigateToAbout: () -> Unit,
   onNavigateToJoin: () -> Unit,
-  onNavigateToContact: () -> Unit
+  onNavigateToContact: () -> Unit,
+  onNavigateToAiGuide: () -> Unit
 ) {
   val colors = PratishthanThemeTokens.colors
   val scrollState = rememberScrollState()
@@ -300,7 +305,67 @@ fun HomeScreen(
         )
       }
 
-      Spacer(modifier = Modifier.height(20.dp))
+      Spacer(modifier = Modifier.height(16.dp))
+
+      // Open AI Guide Strip
+      Surface(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 16.dp)
+          .clip(RoundedCornerShape(22.dp))
+          .clickable(onClick = onNavigateToAiGuide)
+          .testTag("home_ai_guide_button"),
+        shape = RoundedCornerShape(22.dp),
+        color = colors.whiteCard,
+        border = BorderStroke(1.2.dp, colors.goldenBorder),
+        shadowElevation = 1.dp
+      ) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Surface(
+            modifier = Modifier.size(44.dp),
+            shape = CircleShape,
+            color = colors.saffronTint
+          ) {
+            Box(contentAlignment = Alignment.Center) {
+              Icon(
+                imageVector = Icons.Filled.AutoAwesome,
+                contentDescription = "परिक्रमा मार्गदर्शक",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp)
+              )
+            }
+          }
+          Spacer(modifier = Modifier.width(12.dp))
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = "परिक्रमा व श्री परशुराम मार्गदर्शक",
+              style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+              color = colors.maroonHeading
+            )
+            Text(
+              text = "१७ टप्पे, मंदिर व परिक्रमेविषयी प्रश्न विचारा",
+              style = MaterialTheme.typography.bodySmall,
+              color = colors.mutedBrown,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
+          }
+          Spacer(modifier = Modifier.width(8.dp))
+          Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp)
+          )
+        }
+      }
+
+      Spacer(modifier = Modifier.height(18.dp))
 
       TempleArchDivider(modifier = Modifier.padding(horizontal = 24.dp))
 
@@ -337,7 +402,26 @@ fun HomeScreen(
         }
       }
 
-      Spacer(modifier = Modifier.height(12.dp))
+      Spacer(modifier = Modifier.height(10.dp))
+
+      // Shri Parshuram Mandir Construction Donation QR Section
+      TempleDonationSection()
+
+      Spacer(modifier = Modifier.height(16.dp))
+
+      // Instagram Follow Strip
+      InstagramFollowStrip(
+        modifier = Modifier.padding(horizontal = 20.dp)
+      )
+
+      Spacer(modifier = Modifier.height(10.dp))
+
+      // Facebook Follow Strip
+      FacebookFollowStrip(
+        modifier = Modifier.padding(horizontal = 20.dp)
+      )
+
+      Spacer(modifier = Modifier.height(18.dp))
 
       // Soft Tinted Full-Width Invitation Strip (No hard card border)
       Row(

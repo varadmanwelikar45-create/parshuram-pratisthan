@@ -124,6 +124,65 @@ class PratishthanFirestoreRepository(
     }
   }
 
+  suspend fun saveOnboardingProfile(
+    userId: String,
+    fullName: String,
+    email: String,
+    mobileNumber: String?,
+    onboardingPurposes: Set<OnboardingPurpose>,
+    authMethod: String
+  ): Result<Unit> {
+    val docPath = "users/$userId"
+    return try {
+      val uid = requireUserId()
+      check(uid == userId) { "Refusing cross-user onboarding profile write" }
+
+      val cleanName = fullName.trim().ifEmpty { "भाविक सदस्य" }.take(100)
+      val cleanEmail = email.trim().ifEmpty { auth.currentUser?.email.orEmpty().ifEmpty { "not-provided@example.com" } }.take(150)
+      val cleanMobile = mobileNumber?.let { normalizeIndianDigits(it).filter { ch -> ch.isDigit() } }
+        ?.takeIf { it.matches(Regex("^[0-9]{10}$")) }
+      val normalizedMethod = if (authMethod == "phone") "phone" else "google"
+      val serializedPurposes = OnboardingPurpose.serializeSet(onboardingPurposes).take(80)
+
+      val docRef = db.collection("users").document(uid)
+      val existing = docRef.get().await()
+
+      if (existing.exists()) {
+        val updates = mutableMapOf<String, Any>(
+          "fullName" to cleanName,
+          "email" to cleanEmail,
+          "onboardingPurpose" to serializedPurposes,
+          "authMethod" to normalizedMethod,
+          "updatedAt" to FieldValue.serverTimestamp()
+        )
+        if (cleanMobile != null) {
+          updates["mobileNumber"] = cleanMobile
+        }
+        docRef.update(updates).await()
+      } else {
+        val payload = buildMap<String, Any> {
+          put("userId", uid)
+          put("fullName", cleanName)
+          put("email", cleanEmail)
+          if (cleanMobile != null) {
+            put("mobileNumber", cleanMobile)
+          }
+          put("onboardingPurpose", serializedPurposes)
+          put("authMethod", normalizedMethod)
+          put("createdAt", FieldValue.serverTimestamp())
+          put("updatedAt", FieldValue.serverTimestamp())
+        }
+        docRef.set(payload).await()
+      }
+      Result.success(Unit)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.WRITE, docPath)
+      Result.failure(e)
+    }
+  }
+
   suspend fun deleteMemberRegistration(userId: String): Result<Unit> {
     val docPath = "users/$userId"
     return try {

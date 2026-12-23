@@ -5,105 +5,154 @@
       "description": "Pratishthan initiative registration and devotee profile stored per authenticated user.",
       "type": "object",
       "properties": {
-        "userId": {
-          "type": "string",
-          "description": "Authenticated Firebase user UID owning this registration."
-        },
-        "fullName": {
-          "type": "string",
-          "description": "Devotee full name."
-        },
-        "email": {
-          "type": "string",
-          "format": "email",
-          "description": "Devotee contact email address."
-        },
-        "mobileNumber": {
-          "type": "string",
-          "description": "10-digit Indian mobile number."
-        },
-        "sevaInterest": {
-          "type": "string",
-          "description": "Optional preferred seva / initiative area."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp set via FieldValue.serverTimestamp() on create/update."
-        }
+        "userId": { "type": "string", "description": "Authenticated Firebase user UID owning this registration." },
+        "fullName": { "type": "string", "description": "Devotee full name." },
+        "email": { "type": "string", "format": "email", "description": "Devotee contact email address." },
+        "mobileNumber": { "type": "string", "description": "10-digit Indian mobile number (required for phone OTP sign-in; optional for initial Google sign-in profile)." },
+        "sevaInterest": { "type": "string", "description": "Optional preferred seva / initiative area." },
+        "onboardingPurpose": { "type": "string", "description": "Selected onboarding purpose from Purpose Selection screen." },
+        "authMethod": { "type": "string", "enum": ["phone", "google"], "description": "Authentication method used during sign-in." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp() on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp() on create/update." }
       },
-      "required": [
-        "userId",
-        "fullName",
-        "email",
-        "mobileNumber",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["userId", "fullName", "email", "createdAt", "updatedAt"]
     },
     "VisitedStop": {
       "title": "VisitedStop",
       "description": "Devotee's personal Bhargav Darshan Parikrama stop progress and sankalp note.",
       "type": "object",
       "properties": {
-        "userId": {
-          "type": "string",
-          "description": "Authenticated Firebase user UID owning this stop record."
-        },
-        "stopNumber": {
-          "type": "integer",
-          "description": "Parikrama stop number from 1 to 17."
-        },
-        "stopName": {
-          "type": "string",
-          "description": "Marathi name of the Parikrama stop."
-        },
-        "visited": {
-          "type": "boolean",
-          "description": "Whether darshan at this stop has been completed."
-        },
-        "personalNote": {
-          "type": "string",
-          "description": "Optional personal devotion or darshan note."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp set via FieldValue.serverTimestamp() on create/update."
-        }
+        "userId": { "type": "string", "description": "Authenticated Firebase user UID owning this stop record." },
+        "stopNumber": { "type": "integer", "description": "Parikrama stop number from 1 to 17." },
+        "stopName": { "type": "string", "description": "Marathi name of the Parikrama stop." },
+        "visited": { "type": "boolean", "description": "Whether darshan at this stop has been completed." },
+        "personalNote": { "type": "string", "description": "Optional personal devotion or darshan note." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp() on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp() on create/update." }
       },
-      "required": [
-        "userId",
-        "stopNumber",
-        "stopName",
-        "visited",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["userId", "stopNumber", "stopName", "visited", "createdAt", "updatedAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized institute administrator entry managed by the bootstrapped owner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the authorized administrator." },
+        "email": { "type": "string", "description": "Administrator email address." },
+        "displayName": { "type": "string", "description": "Optional administrator display name." },
+        "role": { "type": "string", "enum": ["admin"], "description": "Fixed role marker." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "email", "role", "createdAt", "updatedAt"]
+    },
+    "DriveConfig": {
+      "title": "DriveConfig",
+      "description": "Shared Google Drive folder and central registration spreadsheet metadata (no tokens or secrets).",
+      "type": "object",
+      "properties": {
+        "folderId": { "type": "string", "description": "Connected Google Drive folder ID." },
+        "spreadsheetId": { "type": "string", "description": "Central Google Sheets spreadsheet ID inside the folder." },
+        "spreadsheetName": { "type": "string", "description": "Display name of the central spreadsheet." },
+        "spreadsheetUrl": { "type": "string", "description": "HTTPS URL to open the spreadsheet in Google Sheets." },
+        "headerConfigured": { "type": "boolean", "description": "Whether header row columns have been written." },
+        "updatedBy": { "type": "string", "description": "Admin UID who updated this configuration." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["folderId", "spreadsheetId", "spreadsheetName", "spreadsheetUrl", "headerConfigured", "updatedBy", "updatedAt"]
+    },
+    "ParikramaRegistration": {
+      "title": "ParikramaRegistration",
+      "description": "Multi-person Bhargav Darshan Parikrama registration header sharing one unique Registration ID.",
+      "type": "object",
+      "properties": {
+        "registrationId": { "type": "string", "description": "Unique common Registration ID (e.g., BDP2027-XXXXXXXX)." },
+        "userId": { "type": "string", "description": "Firebase Auth UID of the submitting devotee." },
+        "primaryName": { "type": "string", "description": "Traveller 1 full name for quick lookup." },
+        "primaryMobile": { "type": "string", "description": "Traveller 1 10-digit mobile number." },
+        "totalTravellers": { "type": "integer", "description": "Total number of travellers in this group (1..20)." },
+        "registrationDateText": { "type": "string", "description": "Formatted registration date and time." },
+        "driveSyncStatus": { "type": "string", "enum": ["SYNCED", "PENDING", "FAILED", "NOT_CONFIGURED"], "description": "Current Google Drive spreadsheet sync status." },
+        "driveSyncError": { "type": "string", "description": "Optional diagnostic error if Drive sync failed." },
+        "driveSpreadsheetId": { "type": "string", "description": "Optional spreadsheet ID where rows were synced." },
+        "driveSyncedRowCount": { "type": "integer", "description": "Number of traveller rows successfully appended to Drive." },
+        "clientRequestId": { "type": "string", "description": "Idempotency key preventing accidental duplicate submissions." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["registrationId", "userId", "primaryName", "primaryMobile", "totalTravellers", "registrationDateText", "driveSyncStatus", "driveSyncedRowCount", "clientRequestId", "createdAt", "updatedAt"]
+    },
+    "ParikramaTraveller": {
+      "title": "ParikramaTraveller",
+      "description": "Individual traveller PII record nested under a Parikrama registration (restricted to owner and admins).",
+      "type": "object",
+      "properties": {
+        "registrationId": { "type": "string", "description": "Parent Registration ID." },
+        "userId": { "type": "string", "description": "Denormalized owner UID matching parent registration." },
+        "travellerNumber": { "type": "integer", "description": "1-based traveller index within the registration." },
+        "fullName": { "type": "string", "description": "Traveller full name." },
+        "mobileNumber": { "type": "string", "description": "10-digit Indian mobile number." },
+        "address": { "type": "string", "description": "Complete postal address." },
+        "age": { "type": "integer", "description": "Traveller age in years (1..120)." },
+        "aadhaarNumber": { "type": "string", "description": "12-digit Aadhaar number (restricted to owner and admins)." },
+        "medicalCondition": { "type": "string", "enum": ["NONE", "BP", "DIABETES", "OTHER"], "description": "Primary medical condition option." },
+        "medicalDetails": { "type": "string", "description": "Optional extra medical notes." },
+        "totalTravellers": { "type": "integer", "description": "Total travellers in parent group." },
+        "registrationDateText": { "type": "string", "description": "Formatted registration date and time." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["registrationId", "userId", "travellerNumber", "fullName", "mobileNumber", "address", "age", "aadhaarNumber", "medicalCondition", "totalTravellers", "registrationDateText", "createdAt", "updatedAt"]
+    },
+    "ParshuramSevak": {
+      "title": "ParshuramSevak",
+      "description": "Separate organization registration for joining Shree Parshuram Pratishthan as a Parshuram Sevak.",
+      "type": "object",
+      "properties": {
+        "sevakId": { "type": "string", "description": "Unique Sevak Registration ID (e.g., PSV-XXXXXXXX)." },
+        "userId": { "type": "string", "description": "Firebase Auth UID of the registering Sevak." },
+        "fullName": { "type": "string", "description": "Full name." },
+        "mobileNumber": { "type": "string", "description": "10-digit Indian mobile number." },
+        "email": { "type": "string", "description": "Optional email address." },
+        "address": { "type": "string", "description": "Complete address." },
+        "district": { "type": "string", "description": "District name." },
+        "city": { "type": "string", "description": "City / town name." },
+        "contributionAreas": { "type": "array", "description": "Selected contribution categories (1..6 items)." },
+        "otherContributionNote": { "type": "string", "description": "Optional detail when Other is selected." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["sevakId", "userId", "fullName", "mobileNumber", "address", "district", "city", "contributionAreas", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
     "/users/{userId}": {
-      "schema": {
-        "$ref": "#/entities/MemberRegistration"
-      },
-      "description": "Stores each authenticated devotee's registration details for Shree Parshuram Pratishthan."
+      "schema": { "$ref": "#/entities/MemberRegistration" },
+      "description": "Stores each authenticated devotee's profile details."
     },
     "/users/{userId}/visited_stops/{stopId}": {
-      "schema": {
-        "$ref": "#/entities/VisitedStop"
-      },
+      "schema": { "$ref": "#/entities/VisitedStop" },
       "description": "Stores each authenticated devotee's personal Parikrama darshan progress and notes."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Authorized institute administrators who can access registrations and manage Drive sync."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/DriveConfig" },
+      "description": "Central Google Drive folder and registration spreadsheet configuration (document id: drive_settings)."
+    },
+    "/parikrama_registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/ParikramaRegistration" },
+      "description": "Multi-person Parikrama group registrations with Drive sync metadata."
+    },
+    "/parikrama_registrations/{registrationId}/travellers/{travellerId}": {
+      "schema": { "$ref": "#/entities/ParikramaTraveller" },
+      "description": "Individual traveller PII records nested under a Parikrama registration."
+    },
+    "/parshuram_sevaks/{sevakId}": {
+      "schema": { "$ref": "#/entities/ParshuramSevak" },
+      "description": "Separate Parshuram Sevak volunteer/organization registrations."
     }
   }
 }
