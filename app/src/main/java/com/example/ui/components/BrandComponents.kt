@@ -25,11 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -94,40 +90,6 @@ fun PratishthanLogoEmblem(
       contentScale = ContentScale.Fit,
       modifier = Modifier.fillMaxSize()
     )
-  }
-}
-
-@Composable
-fun MilestoneBadge(
-  text: String = ParikramaData.TRUST_MILESTONE,
-  modifier: Modifier = Modifier
-) {
-  val colors = PratishthanThemeTokens.colors
-  Surface(
-    modifier = modifier,
-    shape = RoundedCornerShape(50),
-    color = colors.saffronTint,
-    border = BorderStroke(1.dp, colors.goldenBorder)
-  ) {
-    Row(
-      modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.Center
-    ) {
-      Icon(
-        imageVector = Icons.Filled.AutoAwesome,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.size(16.dp)
-      )
-      Spacer(modifier = Modifier.width(6.dp))
-      Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-        color = colors.maroonHeading,
-        textAlign = TextAlign.Center
-      )
-    }
   }
 }
 
@@ -277,7 +239,16 @@ fun SplashOverlay(
           modifier = Modifier.fillMaxWidth(0.84f)
         )
 
-        Spacer(modifier = Modifier.height(22.dp))
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+          text = ParikramaData.TRUST_REGISTRATION,
+          style = MaterialTheme.typography.bodySmall,
+          color = colors.mutedBrown,
+          textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(18.dp))
 
         Text(
           text = ParikramaData.TRUST_NAME,
@@ -292,19 +263,6 @@ fun SplashOverlay(
           text = ParikramaData.TRUST_TAGLINE,
           style = MaterialTheme.typography.titleMedium,
           color = MaterialTheme.colorScheme.primary,
-          textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        MilestoneBadge()
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-          text = ParikramaData.TRUST_REGISTRATION,
-          style = MaterialTheme.typography.bodySmall,
-          color = colors.mutedBrown,
           textAlign = TextAlign.Center
         )
       }

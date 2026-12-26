@@ -225,7 +225,6 @@ fun ContactScreen(
           onClick = {
             val shareText = buildString {
               appendLine("🙏 ${ParikramaData.TRUST_NAME}")
-              appendLine(ParikramaData.TRUST_MILESTONE)
               appendLine()
               appendLine("🚩 ${ParikramaData.PARIKRAMA_TITLE}")
               appendLine("मार्ग: ${ParikramaData.PARIKRAMA_ROUTE_SUMMARY}")

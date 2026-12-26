@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material3.Button
@@ -42,8 +44,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.data.ParikramaData
-import com.example.ui.components.MilestoneBadge
 import com.example.ui.components.PratishthanLogoEmblem
+import com.example.ui.components.TempleArchDivider
 import com.example.ui.theme.PratishthanThemeTokens
 
 @Composable
@@ -87,7 +89,8 @@ fun AuthScreen(
     Column(
       modifier = Modifier
         .fillMaxWidth()
-        .widthIn(max = 420.dp),
+        .widthIn(max = 420.dp)
+        .verticalScroll(rememberScrollState()),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.Center
     ) {
@@ -95,7 +98,17 @@ fun AuthScreen(
         modifier = Modifier.fillMaxWidth(0.76f)
       )
 
-      Spacer(modifier = Modifier.height(22.dp))
+      Spacer(modifier = Modifier.height(10.dp))
+
+      Text(
+        text = ParikramaData.TRUST_REGISTRATION,
+        style = MaterialTheme.typography.bodySmall,
+        color = colors.mutedBrown,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.testTag("auth_trust_registration")
+      )
+
+      Spacer(modifier = Modifier.height(18.dp))
 
       Text(
         text = ParikramaData.TRUST_NAME,
@@ -113,11 +126,7 @@ fun AuthScreen(
         textAlign = TextAlign.Center
       )
 
-      Spacer(modifier = Modifier.height(14.dp))
-
-      MilestoneBadge()
-
-      Spacer(modifier = Modifier.height(28.dp))
+      Spacer(modifier = Modifier.height(26.dp))
 
       Text(
         text = "भार्गव दर्शन परिक्रमा मार्गदर्शक व सहभागी नोंदणी अ‍ॅपमध्ये प्रवेश करण्यासाठी कृपया Google खात्याद्वारे साइन इन करा.",
@@ -205,14 +214,34 @@ fun AuthScreen(
         }
       }
 
-      Spacer(modifier = Modifier.height(24.dp))
+      Spacer(modifier = Modifier.height(22.dp))
 
-      Text(
-        text = ParikramaData.TRUST_REGISTRATION,
-        style = MaterialTheme.typography.bodySmall,
-        color = colors.mutedBrown,
-        textAlign = TextAlign.Center
-      )
+      TempleArchDivider(modifier = Modifier.fillMaxWidth(0.7f))
+
+      Spacer(modifier = Modifier.height(14.dp))
+
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .testTag("auth_community_invite"),
+        horizontalAlignment = Alignment.CenterHorizontally
+      ) {
+        Text(
+          text = "🕉️ एक समाज, एक विचार, एक परिवार!",
+          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+          color = colors.maroonHeading,
+          textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+          text = "ब्राह्मण समाजाच्या एकता, संस्कार आणि प्रगतीसाठी\nश्री परशुराम प्रतिष्ठान, अहिल्यानगर\nया परिवाराशी आजच जोडले जा!",
+          style = MaterialTheme.typography.bodyLarge,
+          color = colors.warmBrownBody,
+          textAlign = TextAlign.Center
+        )
+      }
     }
   }
 }

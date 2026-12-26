@@ -9,13 +9,17 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
@@ -62,7 +66,8 @@ fun attemptAutoSignIn(
   }
   val clientId = try {
     context.getString(R.string.default_web_client_id)
-  } catch (_: Exception) {
+  } catch (e: Exception) {
+    Log.w(AUTH_TAG, "default_web_client_id missing for auto sign-in: ${e.message}")
     onUnauthenticated()
     return
   }
@@ -89,7 +94,8 @@ fun attemptAutoSignIn(
       }
     } catch (e: CancellationException) {
       throw e
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+      Log.w(AUTH_TAG, "Auto sign-in unavailable: ${e.javaClass.simpleName}: ${e.message}")
       onUnauthenticated()
     }
   }
@@ -109,8 +115,14 @@ fun onGoogleSignInClicked(
   }
   val clientId = try {
     context.getString(R.string.default_web_client_id)
-  } catch (_: Exception) {
-    onAuthError("Google साइन-इन कॉन्फिगरेशन आढळले नाही.")
+  } catch (e: Exception) {
+    Log.e(AUTH_TAG, "default_web_client_id missing", e)
+    onAuthError("Google साइन-इन कॉन्फिगरेशन आढळले नाही (default_web_client_id).")
+    return
+  }
+
+  if (clientId.isBlank()) {
+    onAuthError("Google साइन-इन client ID रिक्त आहे.")
     return
   }
 
@@ -127,16 +139,38 @@ fun onGoogleSignInClicked(
         Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
         onAuthSuccess()
       } else {
-        onAuthError("अपेक्षित Google ओळखपत्र प्राप्त झाले नाही.")
+        onAuthError("अपेक्षित Google ओळखपत्र प्राप्त झाले नाही (${credential.type}).")
       }
     } catch (e: GetCredentialCancellationException) {
       Log.w(AUTH_TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
       onAuthCancelled()
+    } catch (e: NoCredentialException) {
+      Log.e(AUTH_TAG, "No Google credential available on device", e)
+      onAuthError("या डिव्हाइसवर कोणतेही Google खाते जोडलेले नाही. कृपया Settings मध्ये Google खाते जोडा आणि पुन्हा प्रयत्न करा.")
+    } catch (e: GetCredentialException) {
+      Log.e(AUTH_TAG, "CredentialManager error (${e.type}): ${e.errorMessage}", e)
+      val detail = e.errorMessage?.toString()?.takeIf { it.isNotBlank() } ?: "कृपया पुन्हा प्रयत्न करा."
+      onAuthError("Google साइन-इन त्रुटी (${e.type}): $detail")
+    } catch (e: FirebaseNetworkException) {
+      Log.e(AUTH_TAG, "Network error during Firebase sign-in", e)
+      onAuthError("इंटरनेट कनेक्शन उपलब्ध नाही. कृपया नेटवर्क तपासून पुन्हा प्रयत्न करा.")
+    } catch (e: FirebaseAuthException) {
+      Log.e(AUTH_TAG, "FirebaseAuthException (${e.errorCode}): ${e.message}", e)
+      val msg = when (e.errorCode) {
+        "ERROR_OPERATION_NOT_ALLOWED" ->
+          "Firebase Console मध्ये Google Sign-In बंद आहे (ERROR_OPERATION_NOT_ALLOWED). कृपया Authentication → Sign-in method मध्ये Google चालू करा."
+        "ERROR_INVALID_CREDENTIAL" ->
+          "Google ओळखपत्र अवैध आहे (ERROR_INVALID_CREDENTIAL). कृपया Firebase मधील SHA-1 / Web Client ID तपासा."
+        else ->
+          "Firebase साइन-इन त्रुटी (${e.errorCode}): ${e.localizedMessage ?: "कृपया पुन्हा प्रयत्न करा."}"
+      }
+      onAuthError(msg)
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
-      Log.e(AUTH_TAG, "Google Sign-In failed", e)
-      onAuthError("साइन इन अयशस्वी झाले. कृपया इंटरनेट कनेक्शन तपासून पुन्हा प्रयत्न करा.")
+      Log.e(AUTH_TAG, "Google Sign-In failed unexpectedly", e)
+      val reason = e.localizedMessage?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
+      onAuthError("साइन इन अयशस्वी झाले: $reason")
     }
   }
 }

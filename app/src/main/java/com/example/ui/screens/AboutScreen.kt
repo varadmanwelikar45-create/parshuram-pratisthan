@@ -37,7 +37,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.ParikramaData
 import com.example.ui.components.EditorialQuoteBand
-import com.example.ui.components.MilestoneBadge
 import com.example.ui.components.PratishthanLogoEmblem
 import com.example.ui.components.TempleArchDivider
 import com.example.ui.theme.PratishthanThemeTokens
@@ -87,20 +86,19 @@ fun AboutScreen(innerPadding: PaddingValues) {
         PratishthanLogoEmblem(
           modifier = Modifier.width(220.dp)
         )
-        Spacer(modifier = Modifier.height(14.dp))
-        Text(
-          text = ParikramaData.TRUST_NAME,
-          style = MaterialTheme.typography.titleLarge,
-          color = colors.maroonHeading,
-          textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        MilestoneBadge()
         Spacer(modifier = Modifier.height(8.dp))
         Text(
           text = ParikramaData.TRUST_REGISTRATION,
           style = MaterialTheme.typography.bodySmall,
           color = colors.mutedBrown,
+          textAlign = TextAlign.Center,
+          modifier = Modifier.testTag("about_trust_registration")
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+          text = ParikramaData.TRUST_NAME,
+          style = MaterialTheme.typography.titleLarge,
+          color = colors.maroonHeading,
           textAlign = TextAlign.Center
         )
       }

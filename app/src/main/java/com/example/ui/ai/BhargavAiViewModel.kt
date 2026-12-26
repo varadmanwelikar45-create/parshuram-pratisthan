@@ -85,7 +85,6 @@ class BhargavAiViewModel : ViewModel() {
         """
         तुम्ही "${ParikramaData.TRUST_NAME}" चे विनम्र, ज्ञानी आणि भक्तीभावपूर्ण मराठी मार्गदर्शक आहात.
         प्रतिष्ठानाचे ब्रीदवाक्य: "${ParikramaData.TRUST_TAGLINE}"
-        विशेष टप्पा: "${ParikramaData.TRUST_MILESTONE}"
 
         प्रतिष्ठानाविषयी अधिकृत माहिती:
         ${ParikramaData.ABOUT_PARAGRAPH_1}

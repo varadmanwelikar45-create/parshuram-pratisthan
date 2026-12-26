@@ -54,7 +54,6 @@ import com.example.data.ParikramaData
 import com.example.ui.components.EditorialQuoteBand
 import com.example.ui.components.FacebookFollowStrip
 import com.example.ui.components.InstagramFollowStrip
-import com.example.ui.components.MilestoneBadge
 import com.example.ui.components.PratishthanLogoEmblem
 import com.example.ui.components.TempleArchDivider
 import com.example.ui.components.TempleDonationSection
@@ -110,6 +109,14 @@ fun HomeScreen(
           PratishthanLogoEmblem(
             modifier = Modifier.width(196.dp)
           )
+          Spacer(modifier = Modifier.height(8.dp))
+          Text(
+            text = ParikramaData.TRUST_REGISTRATION,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.mutedBrown,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.testTag("home_trust_registration")
+          )
           Spacer(modifier = Modifier.height(10.dp))
           Text(
             text = ParikramaData.TRUST_NAME,
@@ -124,8 +131,6 @@ fun HomeScreen(
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center
           )
-          Spacer(modifier = Modifier.height(12.dp))
-          MilestoneBadge(modifier = Modifier.testTag("home_milestone_badge"))
         }
       }
 
