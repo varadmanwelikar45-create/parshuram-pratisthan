@@ -1,6 +1,7 @@
 package com.example.ui.auth
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,11 +20,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +62,7 @@ fun AuthScreen(
 
   var isLoading by remember { mutableStateOf(false) }
   var errorMessage by remember { mutableStateOf<String?>(null) }
+  var showAddAccountAction by remember { mutableStateOf(false) }
 
   LaunchedEffect(Unit) {
     attemptAutoSignIn(
@@ -140,20 +144,29 @@ fun AuthScreen(
       Button(
         onClick = {
           errorMessage = null
+          showAddAccountAction = false
           isLoading = true
           onGoogleSignInClicked(
             context = context,
             credentialManager = credentialManager,
             onAuthSuccess = {
               isLoading = false
+              showAddAccountAction = false
               onAuthSuccess()
             },
             onAuthError = { msg ->
               isLoading = false
+              showAddAccountAction = false
+              errorMessage = msg
+            },
+            onNoCredential = { msg ->
+              isLoading = false
+              showAddAccountAction = true
               errorMessage = msg
             },
             onAuthCancelled = {
               isLoading = false
+              showAddAccountAction = false
               errorMessage = "साइन इन रद्द केले गेले. पुढे जाण्यासाठी कृपया पुन्हा प्रयत्न करा."
             },
             scope = scope
@@ -200,17 +213,50 @@ fun AuthScreen(
         Surface(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 16.dp),
+            .padding(top = 16.dp)
+            .testTag("auth_error_banner"),
           shape = RoundedCornerShape(14.dp),
           color = MaterialTheme.colorScheme.errorContainer
         ) {
-          Text(
-            text = errorMessage.orEmpty(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onErrorContainer,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-          )
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+          ) {
+            Text(
+              text = errorMessage.orEmpty(),
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onErrorContainer,
+              textAlign = TextAlign.Center
+            )
+            if (showAddAccountAction) {
+              Spacer(modifier = Modifier.height(10.dp))
+              OutlinedButton(
+                onClick = { openAddGoogleAccountSettings(context) },
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .height(48.dp)
+                  .testTag("add_google_account_button"),
+                shape = RoundedCornerShape(24.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.5f)),
+                colors = ButtonDefaults.outlinedButtonColors(
+                  contentColor = MaterialTheme.colorScheme.onErrorContainer
+                )
+              ) {
+                Icon(
+                  imageVector = Icons.Filled.PersonAdd,
+                  contentDescription = null,
+                  modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                  text = "Google खाते जोडा",
+                  style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                )
+              }
+            }
+          }
         }
       }
 

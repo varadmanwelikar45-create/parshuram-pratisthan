@@ -3,6 +3,8 @@ package com.example.ui.auth
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
+import android.provider.Settings
 import android.util.Log
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
@@ -101,11 +103,32 @@ fun attemptAutoSignIn(
   }
 }
 
+fun openAddGoogleAccountSettings(context: Context) {
+  val addGoogleIntent = Intent(Settings.ACTION_ADD_ACCOUNT).apply {
+    putExtra(Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google"))
+    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+  }
+  val fallbackIntents = listOf(
+    addGoogleIntent,
+    Intent(Settings.ACTION_SYNC_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+  )
+  for (intent in fallbackIntents) {
+    try {
+      context.startActivity(intent)
+      return
+    } catch (e: Exception) {
+      Log.w(AUTH_TAG, "Unable to launch settings intent ${intent.action}: ${e.message}")
+    }
+  }
+}
+
 fun onGoogleSignInClicked(
   context: Context,
   credentialManager: CredentialManager,
   onAuthSuccess: () -> Unit,
   onAuthError: (String) -> Unit,
+  onNoCredential: (String) -> Unit = onAuthError,
   onAuthCancelled: () -> Unit,
   scope: CoroutineScope
 ) {
@@ -145,8 +168,18 @@ fun onGoogleSignInClicked(
       Log.w(AUTH_TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
       onAuthCancelled()
     } catch (e: NoCredentialException) {
-      Log.e(AUTH_TAG, "No Google credential available on device", e)
-      onAuthError("या डिव्हाइसवर कोणतेही Google खाते जोडलेले नाही. कृपया Settings मध्ये Google खाते जोडा आणि पुन्हा प्रयत्न करा.")
+      val detail = e.errorMessage?.toString()?.takeIf { it.isNotBlank() }
+      Log.e(AUTH_TAG, "No Google credential available on device: type=${e.type}, message=$detail", e)
+      val message = buildString {
+        append("या डिव्हाइसवर Google खाते सापडले नाही (NoCredentialException).")
+        append("\n")
+        append("कृपया डिव्हाइस Settings मध्ये Google खाते जोडून पुन्हा प्रयत्न करा. जर खाते आधीच जोडलेले असेल, तर APK चा SHA-1 / Firebase मधील Google Sign-In सेटिंग तपासा.")
+        if (detail != null) {
+          append("\n")
+          append("तपशील: $detail")
+        }
+      }
+      onNoCredential(message)
     } catch (e: GetCredentialException) {
       Log.e(AUTH_TAG, "CredentialManager error (${e.type}): ${e.errorMessage}", e)
       val detail = e.errorMessage?.toString()?.takeIf { it.isNotBlank() } ?: "कृपया पुन्हा प्रयत्न करा."
