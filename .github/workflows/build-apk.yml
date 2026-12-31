@@ -33,32 +33,66 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
           fi
 
-      - name: Restore Registered Debug Keystore
+      - name: Cache Fallback CI Keystore
+        id: ci_keystore_cache
+        uses: actions/cache@v4
+        with:
+          path: .ci-keystore/debug.keystore
+          key: parshuram-ci-debug-keystore-v1
+
+      - name: Restore or Prepare Debug Keystore
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
-          RESTORED=0
+          KEYSTORE_SOURCE=""
           if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
             CLEAN_SECRET="$(printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '[:space:]' | tr -d '"' | tr -d "'")"
             if printf '%s' "$CLEAN_SECRET" | base64 -d > debug.keystore 2>/dev/null && \
                keytool -list -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android >/dev/null 2>&1; then
-              echo "Restored debug.keystore from DEBUG_KEYSTORE_BASE64 secret."
-              RESTORED=1
+              KEYSTORE_SOURCE="DEBUG_KEYSTORE_BASE64 secret"
             else
-              echo "::warning::DEBUG_KEYSTORE_BASE64 secret is invalid or corrupted; falling back to repository debug.keystore.base64."
+              echo "::warning::DEBUG_KEYSTORE_BASE64 secret does not contain valid base64 keystore data (paste the contents of debug.keystore.base64, not the filename)."
               rm -f debug.keystore
             fi
           fi
-          if [ "$RESTORED" -eq 0 ] && [ -f debug.keystore.base64 ]; then
-            tr -d '[:space:]' < debug.keystore.base64 | base64 -d > debug.keystore
-            echo "Restored debug.keystore from repository debug.keystore.base64."
-            RESTORED=1
+          if [ -z "$KEYSTORE_SOURCE" ] && [ -f debug.keystore.base64 ]; then
+            if tr -d '[:space:]' < debug.keystore.base64 | base64 -d > debug.keystore 2>/dev/null && \
+               keytool -list -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android >/dev/null 2>&1; then
+              KEYSTORE_SOURCE="repository debug.keystore.base64"
+            else
+              rm -f debug.keystore
+            fi
           fi
-          if [ "$RESTORED" -eq 0 ]; then
-            echo "::error::Could not restore debug.keystore. Fix the DEBUG_KEYSTORE_BASE64 secret in GitHub Settings -> Secrets and variables -> Actions."
-            exit 1
+          if [ -z "$KEYSTORE_SOURCE" ]; then
+            mkdir -p .ci-keystore
+            if [ -f .ci-keystore/debug.keystore ]; then
+              cp .ci-keystore/debug.keystore debug.keystore
+              KEYSTORE_SOURCE="cached CI keystore"
+            else
+              keytool -genkeypair -noprompt \
+                -keystore .ci-keystore/debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+              cp .ci-keystore/debug.keystore debug.keystore
+              KEYSTORE_SOURCE="newly created CI keystore"
+            fi
+            echo "::warning::Using ${KEYSTORE_SOURCE}. For Google Sign-In on this APK, add the SHA-1 below to Firebase Console (or paste the contents of debug.keystore.base64 into the DEBUG_KEYSTORE_BASE64 GitHub Secret)."
           fi
-          keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:"
+          FP_INFO="$(keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:")"
+          echo "Keystore source: ${KEYSTORE_SOURCE}"
+          echo "$FP_INFO"
+          {
+            echo "### APK Signing Info"
+            echo "Source: \`${KEYSTORE_SOURCE}\`"
+            echo '```'
+            echo "$FP_INFO"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify Firebase Config
         run: |
