@@ -50,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -60,7 +61,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -186,27 +186,39 @@ fun PratishthanRoot() {
   val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
 
   var showSplash by rememberSaveable { mutableStateOf(true) }
+  var contentReady by remember { mutableStateOf(false) }
   var isSavingPurpose by remember { mutableStateOf(false) }
   var purposeSaveError by remember { mutableStateOf<String?>(null) }
 
+  LaunchedEffect(Unit) {
+    // Allow the initial lightweight splash frame to commit before composing heavy screens/ViewModels.
+    withFrameNanos { }
+    withFrameNanos { }
+    contentReady = true
+  }
+
   LaunchedEffect(showSplash) {
     if (showSplash) {
-      delay(1400L)
+      delay(1200L)
       showSplash = false
     }
   }
 
   Box(modifier = Modifier.fillMaxSize()) {
     val user = currentUser
-    if (user == null) {
-      AuthScreen(onAuthSuccess = {})
-    } else {
-      val storedProfile by remember(user.uid) {
-        onboardingPrefs.observeProfile(user.uid)
-      }.collectAsStateWithLifecycle(initialValue = null)
+    if (contentReady) {
+      if (user == null) {
+        AuthScreen(
+          onAuthSuccess = {},
+          enableAutoSignIn = !showSplash
+        )
+      } else {
+        val storedProfile by remember(user.uid) {
+          onboardingPrefs.observeProfile(user.uid)
+        }.collectAsStateWithLifecycle(initialValue = null)
 
-      val profile = storedProfile
-      when {
+        val profile = storedProfile
+        when {
         profile == null -> {
           Box(
             modifier = Modifier
@@ -259,6 +271,7 @@ fun PratishthanRoot() {
               signedInEmail = effectiveEmail,
               isEmailVerified = user.isEmailVerified
             )
+            }
           }
         }
       }
@@ -282,16 +295,14 @@ fun PratishthanApp(
   val scope = rememberCoroutineScope()
   val credentialManager = remember(context) { CredentialManager.create(context) }
 
+  val databaseId = remember(context) { context.getString(R.string.firestore_database_id) }
+  val sharedFirestore = remember(databaseId) { FirebaseFirestore.getInstance(databaseId) }
+
   val viewModel: PratishthanViewModel = viewModel(
     key = currentUserId,
     factory = viewModelFactory {
       initializer {
-        val app = checkNotNull(this[APPLICATION_KEY]) {
-          "APPLICATION_KEY missing from CreationExtras"
-        }
-        val databaseId = app.getString(R.string.firestore_database_id)
-        val firestore = FirebaseFirestore.getInstance(databaseId)
-        val repository = PratishthanFirestoreRepository(db = firestore)
+        val repository = PratishthanFirestoreRepository(db = sharedFirestore)
         PratishthanViewModel(
           repository = repository,
           currentUserId = currentUserId,
@@ -306,13 +317,8 @@ fun PratishthanApp(
     key = "workflow_$currentUserId",
     factory = viewModelFactory {
       initializer {
-        val app = checkNotNull(this[APPLICATION_KEY]) {
-          "APPLICATION_KEY missing from CreationExtras"
-        }
-        val databaseId = app.getString(R.string.firestore_database_id)
-        val firestore = FirebaseFirestore.getInstance(databaseId)
-        val repository = ParikramaAdminRepository(db = firestore)
-        val communityRepository = CommunityRepository(db = firestore)
+        val repository = ParikramaAdminRepository(db = sharedFirestore)
+        val communityRepository = CommunityRepository(db = sharedFirestore)
         ParikramaWorkflowViewModel(
           repository = repository,
           communityRepository = communityRepository,
@@ -329,13 +335,8 @@ fun PratishthanApp(
     key = "community_$currentUserId",
     factory = viewModelFactory {
       initializer {
-        val app = checkNotNull(this[APPLICATION_KEY]) {
-          "APPLICATION_KEY missing from CreationExtras"
-        }
-        val databaseId = app.getString(R.string.firestore_database_id)
-        val firestore = FirebaseFirestore.getInstance(databaseId)
         CommunityViewModel(
-          repository = CommunityRepository(db = firestore),
+          repository = CommunityRepository(db = sharedFirestore),
           currentUserId = currentUserId
         )
       }

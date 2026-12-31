@@ -53,7 +53,8 @@ import com.example.ui.theme.PratishthanThemeTokens
 
 @Composable
 fun AuthScreen(
-  onAuthSuccess: () -> Unit
+  onAuthSuccess: () -> Unit,
+  enableAutoSignIn: Boolean = true
 ) {
   val colors = PratishthanThemeTokens.colors
   val context = LocalContext.current
@@ -64,14 +65,16 @@ fun AuthScreen(
   var errorMessage by remember { mutableStateOf<String?>(null) }
   var showAddAccountAction by remember { mutableStateOf(false) }
 
-  LaunchedEffect(Unit) {
-    attemptAutoSignIn(
-      context = context,
-      credentialManager = credentialManager,
-      onAuthSuccess = onAuthSuccess,
-      onUnauthenticated = {},
-      scope = scope
-    )
+  LaunchedEffect(enableAutoSignIn) {
+    if (enableAutoSignIn) {
+      attemptAutoSignIn(
+        context = context,
+        credentialManager = credentialManager,
+        onAuthSuccess = onAuthSuccess,
+        onUnauthenticated = {},
+        scope = scope
+      )
+    }
   }
 
   Box(

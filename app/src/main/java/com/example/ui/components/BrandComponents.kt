@@ -35,13 +35,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -65,18 +65,19 @@ fun PratishthanLogoEmblem(
       .aspectRatio(643f / 302f)
       .then(
         if (showWarmGlow) {
-          Modifier.drawBehind {
-            drawCircle(
-              brush = Brush.radialGradient(
-                colors = listOf(
-                  glowColor.copy(alpha = 0.55f),
-                  glowColor.copy(alpha = 0.15f),
-                  Color.Transparent
-                ),
-                center = center,
-                radius = size.maxDimension * 0.62f
-              )
+          Modifier.drawWithCache {
+            val brush = Brush.radialGradient(
+              colors = listOf(
+                glowColor.copy(alpha = 0.55f),
+                glowColor.copy(alpha = 0.15f),
+                Color.Transparent
+              ),
+              center = Offset(size.width / 2f, size.height / 2f),
+              radius = size.maxDimension * 0.62f
             )
+            onDrawBehind {
+              drawCircle(brush = brush)
+            }
           }
         } else {
           Modifier
@@ -196,20 +197,20 @@ fun SplashOverlay(
   }
 
   val scale by animateFloatAsState(
-    targetValue = if (animateIn) 1f else 0.9f,
-    animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+    targetValue = if (animateIn) 1f else 0.94f,
+    animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
     label = "splash_scale"
   )
   val alpha by animateFloatAsState(
-    targetValue = if (animateIn) 1f else 0f,
-    animationSpec = tween(durationMillis = 550),
+    targetValue = if (animateIn) 1f else 0.85f,
+    animationSpec = tween(durationMillis = 350),
     label = "splash_alpha"
   )
 
   AnimatedVisibility(
     visible = visible,
-    enter = fadeIn(tween(200)),
-    exit = fadeOut(tween(450))
+    enter = fadeIn(tween(150)),
+    exit = fadeOut(tween(350))
   ) {
     Box(
       modifier = Modifier
@@ -231,8 +232,11 @@ fun SplashOverlay(
         modifier = Modifier
           .widthIn(max = 380.dp)
           .padding(28.dp)
-          .scale(scale)
-          .alpha(alpha),
+          .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+            this.alpha = alpha
+          },
         horizontalAlignment = Alignment.CenterHorizontally
       ) {
         PratishthanLogoEmblem(
