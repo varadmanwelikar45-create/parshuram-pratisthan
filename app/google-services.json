@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "790601797297",
+    "project_id": "parshuram-pratisthan",
+    "storage_bucket": "parshuram-pratisthan.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:790601797297:android:9cbed4e29ad317b3e45c90",
+        "android_client_info": {
+          "package_name": "com.parshuram.pratishthan"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyANWeTgbH3cr0Dv8pTKah8ZkavzCQXc0hg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
