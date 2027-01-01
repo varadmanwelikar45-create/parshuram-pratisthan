@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "49301844963-3slhs6jlpoiorc4qib2bo22no29ojnbp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.parshurampratishthan.spnkmr",
+            "certificate_hash": "149e0382565883cd14c39bae831846b014ef57f6"
+          }
+        },
+        {
           "client_id": "49301844963-3qio7mf6f0tqi2qb6m8cetb0nrn26va8.apps.googleusercontent.com",
           "client_type": 3
         }
